@@ -16,8 +16,6 @@ Every time when we implement new functions or update the existing functions, ple
 - Audit logging and review
 - Conditional data access examples for owner and organization-unit row scopes
 - The logic will check for denied permissions first, then check for allowed permissions. If a user has both an allow and a deny for the same action/resource, the deny will take precedence.
-- The logic will check for exact matches first, then check for wildcard matches. If a user has both an exact and a wildcard permission for the same action/resource, the exact match will take precedence.
-- The logic will check for conditional matches first, then check for unconditional matches. If a user has both a conditional and an unconditional permission for the same action/resource, the conditional match will take precedence.
 
 ## Change checklist
 
