@@ -13,7 +13,7 @@ export async function getSupabaseServerClient() {
     const headersList = await headers();
     forwardedFor = headersList.get('x-forwarded-for') || '';
     userAgent = headersList.get('user-agent') || '';
-  } catch (e) {
+  } catch {
     // Ignore context outside Next.js
   }
 
@@ -29,7 +29,7 @@ export async function getSupabaseServerClient() {
       userId = payload.sub || '';
       userEmail = (payload.email as string) || '';
     }
-  } catch(e) {
+  } catch {
     // Ignore if cookies aren't available
   }
 

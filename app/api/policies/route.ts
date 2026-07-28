@@ -5,6 +5,7 @@ import { getSupabaseServerClient } from '@/utils/supabase/server';
 
 
 async function getPolicies(request: Request) {
+  void request;
   const supabase = await getSupabaseServerClient();
   const { data, error } = await supabase
     .from('policies')
@@ -39,7 +40,7 @@ async function createPolicy(request: Request) {
     }
 
     return NextResponse.json(data, { status: 201 });
-  } catch (err: any) {
+  } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 }

@@ -52,7 +52,7 @@ export async function logAuditEvent({
         const headersList = await headers();
         if (!finalIp) finalIp = headersList.get('x-forwarded-for') || headersList.get('x-real-ip') || 'unknown';
         if (!finalUa) finalUa = headersList.get('user-agent') || 'unknown';
-      } catch (e) {
+      } catch {
         // Not in a request context (e.g. background job)
       }
     }

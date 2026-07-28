@@ -19,6 +19,7 @@ Every time when we implement new functions or update the existing functions, ple
 ## Change checklist
 
 - Add or update the required permission on the page, server action, route handler, or helper function.
+- Add or update feature-level and function-level UI visibility. Hide menus/buttons when the user has no related permission, and show a no-authorization panel with the required action/resource when a restricted function shares a page with allowed functions.
 - Add the action and resource examples in [lib/auth/permissions.ts](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/lib/auth/permissions.ts).
 - Update example policies in [supabase/seed.sql](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/supabase/seed.sql).
 - When a policy has a `Condition`, apply the matching row filter in the API/database query before returning data.
@@ -31,10 +32,13 @@ Every time when we implement new functions or update the existing functions, ple
 2. Add the required permission check with the correct action and resource.
 3. Add the action and resource strings to `permissions.ts`.
 4. Add or update a seeded example policy that grants the new permission.
-5. If non-admin users should only see related records, add a condition such as `resource:owner_id = ${request:user.id}` or `resource:organization_unit_id = ${request:user.organization_unit_id}`.
-6. Enforce the condition in the route handler query or mutation check.
-7. Log sensitive writes, security events, or admin events to `audit_logs`.
-8. Verify the feature with both an allowed and a denied user.
+5. Register the navigation/menu item with its feature-level action and resource so users without related access never see the entry.
+6. Wrap every function button, form, tab, or action area with the matching permission gate.
+7. If a denied function appears on a page the user can otherwise access, show a no-authorization message that lists the required action and resource.
+8. If non-admin users should only see related records, add a condition such as `resource:owner_id = ${request:user.id}` or `resource:organization_unit_id = ${request:user.organization_unit_id}`.
+9. Enforce the condition in the route handler query or mutation check.
+10. Log sensitive writes, security events, or admin events to `audit_logs`.
+11. Verify the feature with both an allowed and a denied user.
 
 ## Naming convention
 
@@ -65,3 +69,5 @@ Every time when we implement new functions or update the existing functions, ple
 - Policy and role screens should surface wildcard access and conditional access as visible badges.
 - For large production datasets, move list filtering and pagination into API query parameters instead of fetching every row into the browser.
 - Avoid hiding authorization failures only in UI state. The API must still enforce permissions and row conditions.
+- Reuse the shared capability hook/gate for client UI so pages with many buttons do not make repeated permission requests.
+- Keep denied function messages plain-language for non-technical admins, but always include the exact action/resource needed for support and debugging.

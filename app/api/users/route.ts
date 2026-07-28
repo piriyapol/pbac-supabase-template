@@ -12,6 +12,7 @@ function generateTemporaryPassword() {
 
 
 async function getUsers(request: Request) {
+  void request;
   const supabase = await getSupabaseServerClient();
   const { data, error } = await supabase
     .from('users')

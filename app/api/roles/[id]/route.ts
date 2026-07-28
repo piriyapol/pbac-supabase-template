@@ -23,12 +23,13 @@ async function updateRole(request: Request, context: { params: Promise<{ id: str
     }
 
     return NextResponse.json(data);
-  } catch (err: any) {
+  } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 }
 
 async function deleteRole(request: Request, context: { params: Promise<{ id: string }> }) {
+  void request;
   const supabase = await getSupabaseServerClient();
   const { id } = await context.params;
   

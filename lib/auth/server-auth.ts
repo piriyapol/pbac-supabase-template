@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { verifyToken } from "./jwt";
-import { checkPermissions, PolicyDocument } from "./pbacEngine";
+import { checkPermissions } from "./pbacEngine";
 import { redirect } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { fetchUserPolicies } from "./fetchPolicies";

@@ -23,12 +23,13 @@ async function updatePolicy(request: Request, context: { params: Promise<{ id: s
     }
 
     return NextResponse.json(data);
-  } catch (err: any) {
+  } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 }
 
 async function deletePolicy(request: Request, context: { params: Promise<{ id: string }> }) {
+  void request;
   const supabase = await getSupabaseServerClient();
   const { id } = await context.params;
   

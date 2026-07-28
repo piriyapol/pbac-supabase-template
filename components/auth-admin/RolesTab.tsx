@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Loader2, Plus, Edit, Trash2, Shield } from "lucide-react";
 
 export function RolesTab() {
@@ -154,11 +155,17 @@ export function RolesTab() {
             <option value={25}>25 rows</option>
             <option value={50}>50 rows</option>
           </select>
-          <Button onClick={() => handleOpenModal()} className="bg-stone-950 text-white hover:bg-stone-800">
-            <Plus size={16} className="mr-2" /> Create Role
-          </Button>
+          <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:roles" mode="hide">
+            <Button onClick={() => handleOpenModal()} className="bg-stone-950 text-white hover:bg-stone-800">
+              <Plus size={16} className="mr-2" /> Create Role
+            </Button>
+          </PermissionGate>
         </div>
       </div>
+
+      <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:roles">
+        <div className="hidden" />
+      </PermissionGate>
 
       <div className="overflow-x-auto rounded-[1.5rem] border border-stone-200 bg-white shadow-sm">
         <table className="min-w-[900px] w-full text-sm text-left">
@@ -203,15 +210,17 @@ export function RolesTab() {
                   </div>
                 </td>
                 <td className="px-6 py-5 text-right space-x-2">
-                  <Button variant="ghost" size="sm" className="text-stone-800 hover:bg-stone-100" onClick={() => handleManagePolicies(r)}>
-                    <Shield size={14} className="mr-1" /> Policies
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleOpenModal(r)}>
-                    <Edit size={14} className="mr-1" /> Edit
-                  </Button>
-                  <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => handleDeleteRole(r.role_id)}>
-                    <Trash2 size={14} className="mr-1" /> Delete
-                  </Button>
+                  <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:roles" mode="hide">
+                    <Button variant="ghost" size="sm" className="text-stone-800 hover:bg-stone-100" onClick={() => handleManagePolicies(r)}>
+                      <Shield size={14} className="mr-1" /> Policies
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleOpenModal(r)}>
+                      <Edit size={14} className="mr-1" /> Edit
+                    </Button>
+                    <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => handleDeleteRole(r.role_id)}>
+                      <Trash2 size={14} className="mr-1" /> Delete
+                    </Button>
+                  </PermissionGate>
                 </td>
               </tr>
               );
@@ -286,10 +295,15 @@ export function RolesTab() {
             </div>
             <div className="p-6 border-t border-gray-100 flex justify-end space-x-3 bg-gray-50/50 rounded-b-2xl">
               <Button variant="outline" onClick={() => setIsPolicyModalOpen(false)}>Cancel</Button>
-              <Button onClick={handleSavePolicies} disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save Policies
-              </Button>
+              <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:roles" mode="hide">
+                <Button onClick={handleSavePolicies} disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save Policies
+                </Button>
+              </PermissionGate>
             </div>
+            <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:roles">
+              <div className="hidden" />
+            </PermissionGate>
           </div>
         </div>
       )}

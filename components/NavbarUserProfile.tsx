@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -110,24 +111,28 @@ export function NavbarUserProfile({ user }: { user: UserData | null }) {
               <p className="mt-1 text-sm font-semibold capitalize text-gray-800">{user.status}</p>
               <p className="mt-1 truncate text-xs text-gray-500">{user.email}</p>
             </div>
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                router.push("/account");
-              }}
-              className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-            >
-              My Account
-            </button>
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                setIsModalOpen(true);
-              }}
-              className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-            >
-              Edit Profile
-            </button>
+            <PermissionGate action="users:Read" resource="arn:pbac-template:users:profile" mode="hide">
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  router.push("/account");
+                }}
+                className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+              >
+                My Account
+              </button>
+            </PermissionGate>
+            <PermissionGate action="users:Write" resource="arn:pbac-template:users:profile" mode="hide">
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  setIsModalOpen(true);
+                }}
+                className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+              >
+                Edit Profile
+              </button>
+            </PermissionGate>
           </div>
         </>
       )}

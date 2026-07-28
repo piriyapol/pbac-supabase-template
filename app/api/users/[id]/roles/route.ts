@@ -5,6 +5,7 @@ import { getSupabaseServerClient } from '@/utils/supabase/server';
 
 
 async function getUserRoles(request: Request, context: { params: Promise<{ id: string }> }) {
+  void request;
   const supabase = await getSupabaseServerClient();
   const { id } = await context.params;
 
@@ -60,7 +61,7 @@ async function syncUserRoles(request: Request, context: { params: Promise<{ id: 
     }
 
     return NextResponse.json({ success: true });
-  } catch (err: any) {
+  } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 }

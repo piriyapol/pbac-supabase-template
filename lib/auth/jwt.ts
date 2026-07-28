@@ -25,7 +25,7 @@ export async function verifyToken(token: string): Promise<JWTPayload | null> {
       algorithms: ['HS256'],
     });
     return payload;
-  } catch (error) {
+  } catch {
     // Token is invalid or expired
     return null;
   }

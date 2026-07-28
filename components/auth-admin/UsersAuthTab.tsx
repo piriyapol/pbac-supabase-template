@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { ChevronDown, Copy, KeyRound, Loader2, Plus, Search, Shield, Trash2, UserCog, UserPlus } from "lucide-react";
 
 type UserForm = {
@@ -417,11 +418,17 @@ export function UsersAuthTab() {
           <option value={25}>25 rows</option>
           <option value={50}>50 rows</option>
         </select>
-        <Button onClick={openCreateUser} className="bg-stone-950 text-white hover:bg-stone-800">
-          <UserPlus className="mr-2 h-4 w-4" />
-          Create User
-        </Button>
+        <PermissionGate action="users:Write" resource="arn:pbac-template:users:list" mode="hide">
+          <Button onClick={openCreateUser} className="bg-stone-950 text-white hover:bg-stone-800">
+            <UserPlus className="mr-2 h-4 w-4" />
+            Create User
+          </Button>
+        </PermissionGate>
       </div>
+
+      <PermissionGate action="users:Write" resource="arn:pbac-template:users:list">
+        <div className="hidden" />
+      </PermissionGate>
 
       <div className="overflow-x-auto rounded-[1.5rem] border border-stone-200 bg-white shadow-sm">
         <table className="min-w-[1180px] w-full text-left text-sm">
@@ -485,19 +492,25 @@ export function UsersAuthTab() {
                 </td>
                 <td className="px-6 py-5 text-right">
                   <div className="flex flex-wrap justify-end gap-2">
-                    <Button variant="outline" size="sm" onClick={() => openEditUser(user)}>Edit</Button>
-                    <Button variant="outline" size="sm" onClick={() => resetPassword(user)}><KeyRound className="mr-1 h-4 w-4" /> Reset</Button>
-                    <Button variant="outline" size="sm" onClick={() => handleManageRoles(user)}><UserCog className="mr-1 h-4 w-4" /> Roles</Button>
-                    <Button variant="outline" size="sm" onClick={() => handleManagePolicies(user)}><Shield className="mr-1 h-4 w-4" /> Policies</Button>
-                    <select className="rounded-md border border-stone-200 px-2 text-xs" value={user.status} onChange={(event) => updateUserStatus(user, event.target.value)}>
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                      <option value="suspended">Suspended</option>
-                      <option value="locked">Locked 1h</option>
-                    </select>
-                    <Button variant="ghost" size="sm" className="text-red-700 hover:bg-red-50" onClick={() => deactivateUser(user)}>
-                      <Trash2 className="mr-1 h-4 w-4" /> Deactivate
-                    </Button>
+                    <PermissionGate action="users:Write" resource="arn:pbac-template:users:list" mode="hide">
+                      <Button variant="outline" size="sm" onClick={() => openEditUser(user)}>Edit</Button>
+                      <Button variant="outline" size="sm" onClick={() => resetPassword(user)}><KeyRound className="mr-1 h-4 w-4" /> Reset</Button>
+                      <select className="rounded-md border border-stone-200 px-2 text-xs" value={user.status} onChange={(event) => updateUserStatus(user, event.target.value)}>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="suspended">Suspended</option>
+                        <option value="locked">Locked 1h</option>
+                      </select>
+                    </PermissionGate>
+                    <PermissionGate action="auth:Read" resource="arn:pbac-template:auth:user-assignments" mode="hide">
+                      <Button variant="outline" size="sm" onClick={() => handleManageRoles(user)}><UserCog className="mr-1 h-4 w-4" /> Roles</Button>
+                      <Button variant="outline" size="sm" onClick={() => handleManagePolicies(user)}><Shield className="mr-1 h-4 w-4" /> Policies</Button>
+                    </PermissionGate>
+                    <PermissionGate action="users:Delete" resource="arn:pbac-template:users:list" mode="hide">
+                      <Button variant="ghost" size="sm" className="text-red-700 hover:bg-red-50" onClick={() => deactivateUser(user)}>
+                        <Trash2 className="mr-1 h-4 w-4" /> Deactivate
+                      </Button>
+                    </PermissionGate>
                   </div>
                 </td>
               </tr>
@@ -608,8 +621,13 @@ export function UsersAuthTab() {
             </div>
             <div className="flex justify-end gap-2 border-t border-stone-200 bg-white p-5">
               <Button variant="outline" onClick={() => setIsRolesModalOpen(false)}>Cancel</Button>
-              <Button onClick={handleSaveRoles} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Roles</Button>
+              <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:user-assignments" mode="hide">
+                <Button onClick={handleSaveRoles} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Roles</Button>
+              </PermissionGate>
             </div>
+            <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:user-assignments">
+              <div className="hidden" />
+            </PermissionGate>
           </div>
         </div>
       )}
@@ -634,8 +652,13 @@ export function UsersAuthTab() {
             </div>
             <div className="flex justify-end gap-2 border-t border-stone-100 bg-stone-50 p-5">
               <Button variant="outline" onClick={() => setIsPolicyModalOpen(false)}>Cancel</Button>
-              <Button onClick={handleSavePolicies} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Overrides</Button>
+              <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:user-assignments" mode="hide">
+                <Button onClick={handleSavePolicies} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Overrides</Button>
+              </PermissionGate>
             </div>
+            <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:user-assignments">
+              <div className="hidden" />
+            </PermissionGate>
           </div>
         </div>
       )}

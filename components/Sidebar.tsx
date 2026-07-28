@@ -4,19 +4,21 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
+import { useCapabilities } from "@/components/auth/useCapabilities";
 
 const navItems = [
-  { href: "/", icon: "◫", label: "Template Overview" },
-  { href: "/account", icon: "◎", label: "My Account" },
-  { href: "/examples", icon: "◇", label: "Conditional Data Demo" },
-  { href: "/settings/authorization", icon: "⛨", label: "Permission Management" },
-  { href: "/settings/audit-logs", icon: "📋", label: "Audit Logs", isSubItem: true },
+  { href: "/", icon: "◫", label: "Template Overview", action: "dashboard:Read", resource: "arn:pbac-template:dashboard" },
+  { href: "/account", icon: "◎", label: "My Account", action: "users:Read", resource: "arn:pbac-template:users:profile" },
+  { href: "/examples", icon: "◇", label: "Conditional Data Demo", action: "example-records:Read", resource: "arn:pbac-template:example-records:*" },
+  { href: "/settings/authorization", icon: "⛨", label: "Permission Management", action: "auth:Read", resource: "arn:pbac-template:auth:*" },
+  { href: "/settings/audit-logs", icon: "📋", label: "Audit Logs", isSubItem: true, action: "audit:Read", resource: "arn:pbac-template:audit:logs" },
 ];
 
 export function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const { loading, can } = useCapabilities();
 
   const handleLogout = () => {
     document.cookie = "pbac_template_token=; path=/; max-age=0";
@@ -58,7 +60,7 @@ export function Sidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 flex flex-col space-y-1.5 px-3 overflow-y-auto">
-        {navItems.map((item) => {
+        {navItems.filter((item) => !loading && can(item.action, item.resource)).map((item) => {
           const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
           
           return (

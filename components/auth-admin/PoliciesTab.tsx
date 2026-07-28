@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Loader2, Plus, Edit, Trash2, X, ChevronDown, Check, PlusCircle } from "lucide-react";
 import { AVAILABLE_ACTIONS, AVAILABLE_RESOURCES, AVAILABLE_MODULES, AVAILABLE_CONDITION_KEYS, CONDITION_TEMPLATES } from "@/lib/auth/permissions";
 
@@ -282,7 +283,7 @@ export function PoliciesTab() {
       });
       try {
         parseDocumentToVisual(policy.document);
-      } catch (e) {}
+      } catch {}
     } else {
       setEditingPolicy(null);
       setFormData({
@@ -320,7 +321,7 @@ export function PoliciesTab() {
         } else {
           alert("The JSON does not have a valid 'Statement' array structure required for the visual builder.");
         }
-      } catch (err) {
+      } catch {
         alert("Invalid JSON. Please fix it before switching to the visual editor.");
       }
     }
@@ -358,7 +359,7 @@ export function PoliciesTab() {
         const error = await res.json();
         alert(error.error || "Failed to save policy");
       }
-    } catch (err) {
+    } catch {
       alert("Invalid JSON document");
     } finally {
       setSaving(false);
@@ -510,11 +511,17 @@ export function PoliciesTab() {
             <option value={25}>25 rows</option>
             <option value={50}>50 rows</option>
           </select>
-          <Button onClick={() => handleOpenModal()} className="bg-stone-950 text-white shadow-sm hover:bg-stone-800">
-            <Plus size={16} className="mr-2" /> Create Policy
-          </Button>
+          <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:policies" mode="hide">
+            <Button onClick={() => handleOpenModal()} className="bg-stone-950 text-white shadow-sm hover:bg-stone-800">
+              <Plus size={16} className="mr-2" /> Create Policy
+            </Button>
+          </PermissionGate>
         </div>
       </div>
+
+      <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:policies">
+        <div className="hidden" />
+      </PermissionGate>
 
       <div className="overflow-x-auto rounded-[1.5rem] border border-stone-200 bg-white shadow-sm">
         <table className="min-w-[920px] w-full text-sm text-left">
@@ -551,12 +558,14 @@ export function PoliciesTab() {
                   </div>
                 </td>
                 <td className="px-6 py-5 text-right space-x-2">
-                  <Button variant="ghost" size="sm" onClick={() => handleOpenModal(p)}>
-                    <Edit size={14} className="mr-1" /> Edit
-                  </Button>
-                  <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleDelete(p.policy_id)}>
-                    <Trash2 size={14} className="mr-1" /> Delete
-                  </Button>
+                  <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:policies" mode="hide">
+                    <Button variant="ghost" size="sm" onClick={() => handleOpenModal(p)}>
+                      <Edit size={14} className="mr-1" /> Edit
+                    </Button>
+                    <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleDelete(p.policy_id)}>
+                      <Trash2 size={14} className="mr-1" /> Delete
+                    </Button>
+                  </PermissionGate>
                 </td>
               </tr>
               );

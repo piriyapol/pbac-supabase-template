@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NoAuthorization } from "@/components/auth/PermissionGate";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 
 type ExampleRecord = {
@@ -184,48 +185,40 @@ export function ExampleRecordsClient() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[360px_1fr]">
-        <form onSubmit={createRecord} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-950">Create Record</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {access?.canCreate
-              ? "New records are owned by you and inherit your organization unit."
-              : "Your current policy does not allow creating example records."}
-          </p>
+        {access?.canCreate ? (
+          <form onSubmit={createRecord} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-950">Create Record</h2>
+            <p className="mt-1 text-sm text-slate-500">New records are owned by you and inherit your organization unit.</p>
 
-          <div className={`mt-5 space-y-4 ${access?.canCreate ? "" : "pointer-events-none opacity-45"}`}>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Title</label>
-              <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required />
+            <div className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Title</label>
+                <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Description</label>
+                <textarea className="min-h-24 w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Status</label>
+                <select className="h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15" value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })}>
+                  <option value="draft">draft</option>
+                  <option value="active">active</option>
+                  <option value="archived">archived</option>
+                </select>
+              </div>
             </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Description</label>
-              <textarea
-                className="min-h-24 w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Status</label>
-              <select
-                className="h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15"
-                value={formData.status}
-                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-              >
-                <option value="draft">draft</option>
-                <option value="active">active</option>
-                <option value="archived">archived</option>
-              </select>
-            </div>
-          </div>
 
-          {error && <div className="mt-4 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+            {error && <div className="mt-4 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
 
-          <Button type="submit" disabled={saving || !access?.canCreate} className="mt-5 w-full bg-teal-700 text-white hover:bg-teal-800">
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-            Create scoped record
-          </Button>
-        </form>
+            <Button type="submit" disabled={saving} className="mt-5 w-full bg-teal-700 text-white hover:bg-teal-800">
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+              Create scoped record
+            </Button>
+          </form>
+        ) : (
+          <NoAuthorization action="example-records:Write" resource="arn:pbac-template:example-records:*" title="No authorization to create records" />
+        )}
 
         <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm">
           {loading ? (
@@ -290,7 +283,7 @@ export function ExampleRecordsClient() {
                           Delete
                         </Button>
                       ) : (
-                        <span className="text-xs text-slate-400">No delete access</span>
+                        <span className="text-xs text-slate-400">Requires example-records:Delete</span>
                       )}
                     </td>
                   </tr>
