@@ -1,8 +1,57 @@
 import { NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth/middleware';
 import { getSupabaseServerClient } from '@/utils/supabase/server';
+import { fetchUserPolicies } from '@/lib/auth/fetchPolicies';
+import { summarizePolicyDocuments } from '@/lib/auth/accessSummary';
 
 
+const getProfileHandler = async (request: Request, context: any, payload: any) => {
+  const supabase = await getSupabaseServerClient();
+  const userId = payload.sub;
+
+  const { data: user, error } = await supabase
+    .from('users')
+    .select(`
+      user_id,
+      user_code,
+      username,
+      display_name,
+      given_name,
+      family_name,
+      email,
+      email_verified,
+      phone_number,
+      phone_verified,
+      job_title,
+      status,
+      mfa_enabled,
+      last_login_at,
+      locale,
+      timezone,
+      organization_units(organization_unit_name),
+      user_roles(roles(role_name)),
+      user_policies(policies(policy_name)),
+      group_memberships(groups(group_name))
+    `)
+    .eq('user_id', userId)
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: 'Database error' }, { status: 500 });
+  }
+
+  const policyDocuments = await fetchUserPolicies(userId, supabase);
+  const typedUser = user as any;
+
+  return NextResponse.json({
+    ...typedUser,
+    organization_unit_name: typedUser.organization_units?.organization_unit_name || null,
+    role_names: typedUser.user_roles?.map((row: any) => row.roles?.role_name).filter(Boolean) || [],
+    direct_policy_names: typedUser.user_policies?.map((row: any) => row.policies?.policy_name).filter(Boolean) || [],
+    group_names: typedUser.group_memberships?.map((row: any) => row.groups?.group_name).filter(Boolean) || [],
+    access_summary: summarizePolicyDocuments(policyDocuments),
+  });
+};
 
 const updateProfileHandler = async (request: Request, context: any, payload: any) => {
   try {
@@ -42,4 +91,5 @@ const updateProfileHandler = async (request: Request, context: any, payload: any
   }
 };
 
-export const PUT = withAuth(updateProfileHandler);
+export const GET = withAuth(getProfileHandler, "users:Read", "arn:pbac-template:users:profile");
+export const PUT = withAuth(updateProfileHandler, "users:Write", "arn:pbac-template:users:profile");

@@ -1,26 +1,59 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2, UserCog, Shield, Trash2, Plus, Search, ChevronDown } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ChevronDown, Copy, KeyRound, Loader2, Plus, Search, Shield, Trash2, UserCog, UserPlus } from "lucide-react";
 
-// --- Custom Searchable Dropdown ---
-function SearchableSelect({ 
-  value, 
-  onChange, 
-  options, 
-  placeholder 
-}: { 
-  value: string, 
-  onChange: (val: string) => void, 
-  options: { id: string, label: string, description?: string }[],
-  placeholder: string 
+type UserForm = {
+  username: string;
+  display_name: string;
+  given_name: string;
+  family_name: string;
+  email: string;
+  email_verified: boolean;
+  phone_number: string;
+  phone_verified: boolean;
+  job_title: string;
+  organization_unit_id: string;
+  status: string;
+  mfa_enabled: boolean;
+  locale: string;
+  timezone: string;
+};
+
+const blankUserForm: UserForm = {
+  username: "",
+  display_name: "",
+  given_name: "",
+  family_name: "",
+  email: "",
+  email_verified: false,
+  phone_number: "",
+  phone_verified: false,
+  job_title: "",
+  organization_unit_id: "",
+  status: "active",
+  mfa_enabled: false,
+  locale: "en",
+  timezone: "UTC",
+};
+
+function SearchableSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  options: { id: string; label: string; description?: string }[];
+  placeholder: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -30,57 +63,54 @@ function SearchableSelect({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-  
-  const filteredOptions = options.filter(o => 
-    o.label.toLowerCase().includes(search.toLowerCase()) || 
-    (o.description && o.description.toLowerCase().includes(search.toLowerCase()))
+
+  const filteredOptions = options.filter((option) =>
+    option.label.toLowerCase().includes(search.toLowerCase()) ||
+    option.description?.toLowerCase().includes(search.toLowerCase())
   );
-  
-  const selectedOption = options.find(o => o.id === value);
+  const selectedOption = options.find((option) => option.id === value);
 
   return (
     <div className="relative w-full" ref={dropdownRef}>
-      <div 
-        className="flex items-center justify-between w-full border border-gray-300 rounded p-2.5 cursor-pointer bg-white hover:bg-gray-50 transition-colors"
+      <button
+        type="button"
+        className="flex min-h-10 w-full items-center justify-between rounded-xl border border-stone-200 bg-white px-3 py-2 text-left text-sm hover:bg-stone-50"
         onClick={() => setIsOpen(!isOpen)}
       >
-        <span className={`text-sm truncate ${selectedOption ? "text-gray-900" : "text-gray-500"}`}>
-          {selectedOption ? selectedOption.label : placeholder}
-        </span>
-        <ChevronDown size={16} className="text-gray-400 ml-2 shrink-0" />
-      </div>
-      
+        <span className={selectedOption ? "text-stone-950" : "text-stone-400"}>{selectedOption?.label || placeholder}</span>
+        <ChevronDown size={16} className="text-stone-400" />
+      </button>
+
       {isOpen && (
-        <div className="absolute z-50 mt-1 w-full min-w-[250px] bg-white border border-gray-200 rounded-md shadow-xl overflow-hidden">
-          <div className="p-2 border-b border-gray-100 bg-gray-50/50">
+        <div className="absolute z-50 mt-1 w-full min-w-64 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl">
+          <div className="border-b border-stone-100 bg-stone-50 p-2">
             <div className="relative">
-              <Search size={14} className="absolute left-2.5 top-2.5 text-gray-400" />
-              <input 
-                type="text" 
-                className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500" 
+              <Search size={14} className="absolute left-2.5 top-2.5 text-stone-400" />
+              <input
+                className="w-full rounded-xl border border-stone-200 py-2 pl-8 pr-3 text-sm outline-none focus:border-stone-950"
                 placeholder="Search..."
                 value={search}
-                onChange={e => setSearch(e.target.value)}
-                onClick={e => e.stopPropagation()}
-                autoFocus
+                onChange={(event) => setSearch(event.target.value)}
               />
             </div>
           </div>
-          <div className="max-h-64 overflow-y-auto py-1">
-            {filteredOptions.length === 0 ? (
-              <div className="p-3 text-sm text-gray-500 text-center">No matches found</div>
-            ) : (
-              filteredOptions.map(o => (
-                <div 
-                  key={o.id} 
-                  className={`px-3 py-2 text-sm hover:bg-indigo-50 cursor-pointer flex flex-col ${value === o.id ? 'bg-indigo-50/50' : ''}`}
-                  onClick={() => { onChange(o.id); setIsOpen(false); setSearch(""); }}
-                >
-                  <span className={`font-medium ${value === o.id ? 'text-indigo-700' : 'text-gray-900'}`}>{o.label}</span>
-                  {o.description && <span className="text-xs text-gray-500 truncate">{o.description}</span>}
-                </div>
-              ))
-            )}
+          <div className="max-h-64 overflow-y-auto p-1">
+            {filteredOptions.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className="block w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-amber-50"
+                onClick={() => {
+                  onChange(option.id);
+                  setIsOpen(false);
+                  setSearch("");
+                }}
+              >
+                <span className="font-semibold text-stone-950">{option.label}</span>
+                {option.description && <span className="block text-xs text-stone-500">{option.description}</span>}
+              </button>
+            ))}
+            {filteredOptions.length === 0 && <div className="p-3 text-center text-sm text-stone-500">No matches</div>}
           </div>
         </div>
       )}
@@ -88,34 +118,50 @@ function SearchableSelect({
   );
 }
 
+function scopeClass(scope: string) {
+  if (scope === "all") return "bg-emerald-950 text-emerald-50";
+  if (scope === "own") return "bg-sky-950 text-sky-50";
+  if (scope === "same_org_unit") return "bg-amber-950 text-amber-50";
+  return "bg-stone-950 text-stone-50";
+}
+
 export function UsersAuthTab() {
   const [users, setUsers] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [policies, setPolicies] = useState<any[]>([]);
+  const [orgUnits, setOrgUnits] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  
+  const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [scopeFilter, setScopeFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [userForm, setUserForm] = useState<UserForm>(blankUserForm);
+  const [generatedPassword, setGeneratedPassword] = useState("");
+
   const [isRolesModalOpen, setIsRolesModalOpen] = useState(false);
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  
   const [managingForUser, setManagingForUser] = useState<any>(null);
-  const [selectedItems, setSelectedItems] = useState<string[]>([]); // For policies only now
-  
-  // New state for IAM-style row assignments
-  const [assignedRoleRows, setAssignedRoleRows] = useState<{ id: string, role_id: string }[]>([]);
+  const [assignedRoleRows, setAssignedRoleRows] = useState<{ id: string; role_id: string }[]>([]);
+  const [selectedItems, setSelectedItems] = useState<string[]>([]);
 
   const fetchData = async () => {
     setLoading(true);
-    const [usersRes, rolesRes, policiesRes] = await Promise.all([
+    const [usersRes, rolesRes, policiesRes, orgUnitsRes] = await Promise.all([
       fetch("/api/users"),
       fetch("/api/roles"),
-      fetch("/api/policies")
+      fetch("/api/policies"),
+      fetch("/api/organization-units"),
     ]);
-    
+
     if (usersRes.ok) setUsers(await usersRes.json());
     if (rolesRes.ok) setRoles(await rolesRes.json());
     if (policiesRes.ok) setPolicies(await policiesRes.json());
-    
+    if (orgUnitsRes.ok) setOrgUnits(await orgUnitsRes.json());
     setLoading(false);
   };
 
@@ -123,20 +169,136 @@ export function UsersAuthTab() {
     fetchData();
   }, []);
 
-  // --- Manage User Roles (GCP IAM Style) ---
+  const filteredUsers = useMemo(() => {
+    const normalized = query.toLowerCase();
+    return users.filter((user) =>
+      (statusFilter === "all" || user.status === statusFilter) &&
+      (
+        scopeFilter === "all" ||
+        (scopeFilter === "full" && (user.access_summary || []).some((item: any) => item.scope === "all")) ||
+        (scopeFilter === "direct-overrides" && (user.direct_policy_names || []).length > 0) ||
+        (user.access_summary || []).some((item: any) => item.scope === scopeFilter)
+      ) &&
+      [user.display_name, user.username, user.email, user.organization_unit_name, user.job_title]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(normalized))
+    );
+  }, [query, scopeFilter, statusFilter, users]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [pageSize, query, scopeFilter, statusFilter]);
+
+  const openCreateUser = () => {
+    setEditingUser(null);
+    setGeneratedPassword("");
+    setUserForm(blankUserForm);
+    setIsUserModalOpen(true);
+  };
+
+  const openEditUser = (user: any) => {
+    setEditingUser(user);
+    setGeneratedPassword("");
+    setUserForm({
+      username: user.username || "",
+      display_name: user.display_name || "",
+      given_name: user.given_name || "",
+      family_name: user.family_name || "",
+      email: user.email || "",
+      email_verified: Boolean(user.email_verified),
+      phone_number: user.phone_number || "",
+      phone_verified: Boolean(user.phone_verified),
+      job_title: user.job_title || "",
+      organization_unit_id: user.organization_unit_id || "",
+      status: user.status || "active",
+      mfa_enabled: Boolean(user.mfa_enabled),
+      locale: user.locale || "en",
+      timezone: user.timezone || "UTC",
+    });
+    setIsUserModalOpen(true);
+  };
+
+  const saveUser = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    setGeneratedPassword("");
+
+    const url = editingUser ? `/api/users/${editingUser.user_id}` : "/api/users";
+    const method = editingUser ? "PUT" : "POST";
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(userForm),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.error || "Failed to save user");
+      setSaving(false);
+      return;
+    }
+
+    if (data.temporary_password) {
+      setGeneratedPassword(data.temporary_password);
+    } else {
+      setIsUserModalOpen(false);
+    }
+
+    await fetchData();
+    setSaving(false);
+  };
+
+  const updateUserStatus = async (user: any, status: string) => {
+    const lockedUntil = status === "locked" ? new Date(Date.now() + 60 * 60 * 1000).toISOString() : null;
+    const res = await fetch(`/api/users/${user.user_id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status, locked_until: lockedUntil }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json();
+      alert(data.error || "Failed to update status");
+      return;
+    }
+
+    await fetchData();
+  };
+
+  const deactivateUser = async (user: any) => {
+    if (!confirm(`Deactivate ${user.display_name}? They will no longer be able to sign in.`)) return;
+    const res = await fetch(`/api/users/${user.user_id}`, { method: "DELETE" });
+    if (!res.ok) {
+      const data = await res.json();
+      alert(data.error || "Failed to deactivate user");
+      return;
+    }
+    await fetchData();
+  };
+
+  const resetPassword = async (user: any) => {
+    if (!confirm(`Generate a temporary password for ${user.display_name}?`)) return;
+    setManagingForUser(user);
+    setSaving(true);
+    const res = await fetch(`/api/users/${user.user_id}/reset-password`, { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || "Failed to reset password");
+      setSaving(false);
+      return;
+    }
+    setGeneratedPassword(data.temporary_password);
+    setSaving(false);
+  };
+
   const handleManageRoles = async (user: any) => {
     setManagingForUser(user);
     setSaving(true);
-    const res = await fetch(`/api/users/${user.user_id}/roles`, {
-    });
-    
+    const res = await fetch(`/api/users/${user.user_id}/roles`);
+
     if (res.ok) {
-      const data = await res.json(); // array of role_ids
-      if (data.length > 0) {
-        setAssignedRoleRows(data.map((roleId: string) => ({ id: crypto.randomUUID(), role_id: roleId })));
-      } else {
-        setAssignedRoleRows([{ id: crypto.randomUUID(), role_id: "" }]);
-      }
+      const data = await res.json();
+      setAssignedRoleRows(data.length > 0 ? data.map((roleId: string) => ({ id: crypto.randomUUID(), role_id: roleId })) : [{ id: crypto.randomUUID(), role_id: "" }]);
       setIsRolesModalOpen(true);
     }
     setSaving(false);
@@ -144,45 +306,30 @@ export function UsersAuthTab() {
 
   const handleSaveRoles = async () => {
     setSaving(true);
-    // Extract non-empty role_ids and remove duplicates just in case
-    const validRoleIds = Array.from(new Set(assignedRoleRows.filter(r => r.role_id !== "").map(r => r.role_id)));
-    
+    const validRoleIds = Array.from(new Set(assignedRoleRows.filter((row) => row.role_id !== "").map((row) => row.role_id)));
+
     const res = await fetch(`/api/users/${managingForUser.user_id}/roles`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role_ids: validRoleIds })
+      body: JSON.stringify({ role_ids: validRoleIds }),
     });
 
     if (res.ok) {
       setIsRolesModalOpen(false);
+      await fetchData();
     } else {
       alert("Failed to sync roles");
     }
     setSaving(false);
   };
 
-  const addRoleRow = () => {
-    setAssignedRoleRows([...assignedRoleRows, { id: crypto.randomUUID(), role_id: "" }]);
-  };
-
-  const removeRoleRow = (id: string) => {
-    setAssignedRoleRows(assignedRoleRows.filter(r => r.id !== id));
-  };
-
-  const updateRoleRow = (id: string, role_id: string) => {
-    setAssignedRoleRows(assignedRoleRows.map(r => r.id === id ? { ...r, role_id } : r));
-  };
-
-  // --- Manage User Policies (Overrides) ---
   const handleManagePolicies = async (user: any) => {
     setManagingForUser(user);
     setSaving(true);
-    const res = await fetch(`/api/users/${user.user_id}/policies`, {
-    });
-    
+    const res = await fetch(`/api/users/${user.user_id}/policies`);
+
     if (res.ok) {
-      const data = await res.json();
-      setSelectedItems(data);
+      setSelectedItems(await res.json());
       setIsPolicyModalOpen(true);
     }
     setSaving(false);
@@ -193,168 +340,301 @@ export function UsersAuthTab() {
     const res = await fetch(`/api/users/${managingForUser.user_id}/policies`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ policy_ids: selectedItems })
+      body: JSON.stringify({ policy_ids: selectedItems }),
     });
 
     if (res.ok) {
       setIsPolicyModalOpen(false);
+      await fetchData();
     } else {
       alert("Failed to sync direct policies");
     }
     setSaving(false);
   };
 
-  const toggleSelection = (id: string) => {
-    setSelectedItems(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
-  };
+  const roleOptions = roles.map((role) => ({ id: role.role_id, label: role.role_name, description: role.description }));
+  const activeUsers = users.filter((user) => user.status === "active").length;
+  const riskUsers = users.filter((user) => (user.direct_policy_names || []).length > 0 || user.status === "locked").length;
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const paginatedUsers = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
 
-  // Prepare options for select
-  const roleOptions = roles.map(r => ({ id: r.role_id, label: r.role_name, description: r.description }));
-
-  if (loading) return <div className="py-12 flex justify-center"><Loader2 className="animate-spin text-gray-400" size={32} /></div>;
+  if (loading) {
+    return <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-stone-400" /></div>;
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-lg font-semibold">User Access</h2>
-          <p className="text-sm text-gray-500">Assign reusable roles and optional direct policy overrides.</p>
+    <div className="space-y-6">
+      <section className="relative overflow-hidden rounded-[1.75rem] bg-[#17140F] p-6 text-white">
+        <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-amber-400/20 blur-3xl" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.26em] text-amber-200">Admin User Management</p>
+            <h2 className="mt-2 text-3xl font-black tracking-tight">User Operations Desk</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-300">
+              Create users, repair sign-in problems, reset passwords, assign access, and see exactly what data each user can reach.
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3">
+              <div className="text-2xl font-black">{users.length}</div>
+              <div className="text-[11px] uppercase tracking-[0.18em] text-stone-400">Total</div>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3">
+              <div className="text-2xl font-black">{activeUsers}</div>
+              <div className="text-[11px] uppercase tracking-[0.18em] text-stone-400">Active</div>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3">
+              <div className="text-2xl font-black">{riskUsers}</div>
+              <div className="text-[11px] uppercase tracking-[0.18em] text-stone-400">Needs Review</div>
+            </div>
+          </div>
         </div>
+      </section>
+
+      <div className="grid gap-3 rounded-[1.5rem] border border-stone-200 bg-white p-4 shadow-sm xl:grid-cols-[1fr_auto_auto_auto_auto] xl:items-center">
+        <div className="relative w-full md:max-w-md">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
+          <Input className="pl-9" placeholder="Search users, email, org unit..." value={query} onChange={(event) => setQuery(event.target.value)} />
+        </div>
+        <select className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-sm" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+          <option value="all">All statuses</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+          <option value="pending">Pending</option>
+          <option value="suspended">Suspended</option>
+          <option value="locked">Locked</option>
+        </select>
+        <select className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-sm" value={scopeFilter} onChange={(event) => setScopeFilter(event.target.value)}>
+          <option value="all">All scopes</option>
+          <option value="full">Full access</option>
+          <option value="own">Own records</option>
+          <option value="same_org_unit">Same org unit</option>
+          <option value="custom">Custom condition</option>
+          <option value="direct-overrides">Direct overrides</option>
+        </select>
+        <select className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-sm" value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))}>
+          <option value={10}>10 rows</option>
+          <option value={25}>25 rows</option>
+          <option value={50}>50 rows</option>
+        </select>
+        <Button onClick={openCreateUser} className="bg-stone-950 text-white hover:bg-stone-800">
+          <UserPlus className="mr-2 h-4 w-4" />
+          Create User
+        </Button>
       </div>
 
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-gray-50 border-b border-gray-200 text-gray-700">
+      <div className="overflow-hidden rounded-[1.5rem] border border-stone-200 bg-white shadow-sm">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-stone-200 bg-[#F8F5EC] text-stone-700">
             <tr>
-              <th className="px-6 py-3 font-medium">Display Name</th>
-              <th className="px-6 py-3 font-medium">Username</th>
-              <th className="px-6 py-3 font-medium">Email</th>
-              <th className="px-6 py-3 font-medium">Status</th>
-              <th className="px-6 py-3 font-medium text-right">Access Management</th>
+              <th className="px-6 py-4 font-bold">User</th>
+              <th className="px-6 py-4 font-bold">Access</th>
+              <th className="px-6 py-4 font-bold">Data Visibility</th>
+              <th className="px-6 py-4 font-bold">Support State</th>
+              <th className="px-6 py-4 text-right font-bold">Admin Tools</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
-            {users.map(u => (
-              <tr key={u.user_id} className="hover:bg-gray-50/50">
-                <td className="px-6 py-4 font-medium text-gray-900">{u.display_name}</td>
-                <td className="px-6 py-4 text-gray-500">{u.username}</td>
-                <td className="px-6 py-4 text-gray-500">{u.email}</td>
-                <td className="px-6 py-4">
-                  {u.status === 'active' ? 
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Active</span> : 
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">{u.status}</span>
-                  }
+          <tbody className="divide-y divide-stone-100">
+            {paginatedUsers.map((user) => (
+              <tr key={user.user_id} className="align-top hover:bg-[#FBFAF6]">
+                <td className="px-6 py-5">
+                  <div className="flex gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-stone-950 text-sm font-black text-white">
+                      {user.display_name?.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="font-black text-stone-950">{user.display_name}</div>
+                      <div className="font-mono text-xs text-stone-500">{user.username}</div>
+                      <div className="mt-1 text-xs text-stone-500">{user.email}</div>
+                      <div className="mt-2 text-xs text-stone-500">{user.job_title || "No job title"} · {user.organization_unit_name || "No org unit"}</div>
+                    </div>
+                  </div>
                 </td>
-                <td className="px-6 py-4 text-right space-x-2">
-                  <Button variant="outline" size="sm" onClick={() => handleManageRoles(u)}>
-                    <UserCog size={14} className="mr-1" /> Roles
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => handleManagePolicies(u)}>
-                    <Shield size={14} className="mr-1" /> Direct Policies
-                  </Button>
+                <td className="px-6 py-5">
+                  <div className="flex max-w-xs flex-wrap gap-2">
+                    {(user.role_names || []).map((role: string) => (
+                      <span key={role} className="rounded-full bg-stone-950 px-2.5 py-1 text-xs font-semibold text-white">{role}</span>
+                    ))}
+                    {(user.group_names || []).map((group: string) => (
+                      <span key={group} className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-950">{group}</span>
+                    ))}
+                    {(user.direct_policy_names || []).map((policy: string) => (
+                      <span key={policy} className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-100">{policy}</span>
+                    ))}
+                  </div>
+                </td>
+                <td className="px-6 py-5">
+                  <div className="flex max-w-md flex-wrap gap-2">
+                    {(user.access_summary || []).slice(0, 5).map((item: any, index: number) => (
+                      <span key={`${item.module}-${index}`} className={`rounded-full px-2.5 py-1 text-xs font-bold ${scopeClass(item.scope)}`}>
+                        {item.module.replaceAll("-", " ")} · {item.scope.replaceAll("_", " ")}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-2 text-xs leading-5 text-stone-500">
+                    {(user.access_summary || []).find((item: any) => item.scope !== "all")?.summary || "Administrative or unconditional access."}
+                  </div>
+                </td>
+                <td className="px-6 py-5">
+                  <div className="flex flex-wrap gap-2">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${user.status === "active" ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-700"}`}>{user.status}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${user.mfa_enabled ? "bg-sky-100 text-sky-800" : "bg-stone-100 text-stone-500"}`}>{user.mfa_enabled ? "MFA on" : "MFA off"}</span>
+                    <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-600">{user.failed_login_attempts || 0} failed</span>
+                  </div>
+                  <div className="mt-2 text-xs text-stone-500">Last login: {user.last_login_at ? new Date(user.last_login_at).toLocaleString() : "Never"}</div>
+                </td>
+                <td className="px-6 py-5 text-right">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button variant="outline" size="sm" onClick={() => openEditUser(user)}>Edit</Button>
+                    <Button variant="outline" size="sm" onClick={() => resetPassword(user)}><KeyRound className="mr-1 h-4 w-4" /> Reset</Button>
+                    <Button variant="outline" size="sm" onClick={() => handleManageRoles(user)}><UserCog className="mr-1 h-4 w-4" /> Roles</Button>
+                    <Button variant="outline" size="sm" onClick={() => handleManagePolicies(user)}><Shield className="mr-1 h-4 w-4" /> Policies</Button>
+                    <select className="rounded-md border border-stone-200 px-2 text-xs" value={user.status} onChange={(event) => updateUserStatus(user, event.target.value)}>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="suspended">Suspended</option>
+                      <option value="locked">Locked 1h</option>
+                    </select>
+                    <Button variant="ghost" size="sm" className="text-red-700 hover:bg-red-50" onClick={() => deactivateUser(user)}>
+                      <Trash2 className="mr-1 h-4 w-4" /> Deactivate
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
+            {filteredUsers.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-6 py-12 text-center text-stone-500">No users match your search.</td>
+              </tr>
+            )}
           </tbody>
         </table>
+        <div className="flex flex-col gap-3 border-t border-stone-100 bg-[#FBFAF6] px-6 py-4 text-sm text-stone-600 md:flex-row md:items-center md:justify-between">
+          <span>
+            Showing {filteredUsers.length === 0 ? 0 : (page - 1) * pageSize + 1}-{Math.min(page * pageSize, filteredUsers.length)} of {filteredUsers.length} users
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
+            <span className="font-mono text-xs">Page {page} / {totalPages}</span>
+            <Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Next</Button>
+          </div>
+        </div>
       </div>
 
-      {/* GCP IAM Style Roles Selection Modal */}
-      {isRolesModalOpen && managingForUser && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-[#f8f9fa] rounded shadow-xl w-full max-w-2xl flex flex-col max-h-[85vh] border border-gray-300">
-            
-            <div className="px-6 py-5 border-b border-gray-200 flex justify-between items-center bg-white">
-              <h3 className="text-xl font-normal text-gray-900">Assign roles to &quot;{managingForUser.email}&quot;</h3>
-              <button onClick={() => setIsRolesModalOpen(false)} className="text-gray-400 hover:text-gray-600">✕</button>
-            </div>
-            
-            <div className="p-6 overflow-y-auto flex-1 space-y-5">
-              <div className="text-sm text-gray-600 mb-2">
-                Roles are composed of sets of permissions and determine what the principal can do with this resource.
-              </div>
-
-              <div className="space-y-3">
-                {assignedRoleRows.map((row) => (
-                  <div key={row.id} className="flex items-start space-x-3 bg-white p-3 border border-gray-200 rounded shadow-sm">
-                    <div className="flex-1 space-y-1">
-                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wider">Role</label>
-                      <SearchableSelect 
-                        options={roleOptions}
-                        value={row.role_id}
-                        onChange={(val) => updateRoleRow(row.id, val)}
-                        placeholder="Select a role..."
-                      />
-                    </div>
-                    {/* Placeholder for IAM Condition to make it look authentic */}
-                    <div className="w-1/3 space-y-1 opacity-50 pointer-events-none">
-                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wider">Condition (optional)</label>
-                      <div className="border border-dashed border-gray-300 rounded p-2.5 text-sm text-gray-400 bg-gray-50">
-                        Add condition
-                      </div>
-                    </div>
-                    <div className="pt-6">
-                      <button 
-                        onClick={() => removeRoleRow(row.id)}
-                        className="text-gray-400 hover:text-red-600 p-2 rounded hover:bg-red-50 transition-colors"
-                        title="Delete assignment"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                <Button 
-                  type="button" 
-                  variant="ghost" 
-                  className="text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 font-medium px-2"
-                  onClick={addRoleRow}
-                >
-                  <Plus size={16} className="mr-1" /> Add another role
-                </Button>
-              </div>
-            </div>
-
-            <div className="p-5 border-t border-gray-200 flex justify-end space-x-3 bg-white">
-              <Button variant="outline" onClick={() => setIsRolesModalOpen(false)}>Cancel</Button>
-              <Button onClick={handleSaveRoles} disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save
-              </Button>
+      {generatedPassword && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-[1.75rem] bg-white p-6 shadow-2xl">
+            <h3 className="text-xl font-black text-stone-950">Temporary Password</h3>
+            <p className="mt-2 text-sm text-stone-500">Show this once to the user. Ask them to change it from My Account after sign-in.</p>
+            <div className="mt-4 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-4 font-mono text-lg text-stone-950">{generatedPassword}</div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => navigator.clipboard.writeText(generatedPassword)}><Copy className="mr-2 h-4 w-4" /> Copy</Button>
+              <Button className="bg-stone-950 text-white hover:bg-stone-800" onClick={() => { setGeneratedPassword(""); setIsUserModalOpen(false); }}>Close</Button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Direct Policies Selection Modal */}
-      {isPolicyModalOpen && managingForUser && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg flex flex-col max-h-[80vh]">
-            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-              <h3 className="text-lg font-bold text-gray-900">Policy Overrides: {managingForUser.display_name}</h3>
-              <button onClick={() => setIsPolicyModalOpen(false)} className="text-gray-400 hover:text-gray-600">✕</button>
+      {isUserModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-2xl">
+            <div className="border-b border-stone-100 px-6 py-5">
+              <h3 className="text-xl font-black text-stone-950">{editingUser ? "Edit User" : "Create User"}</h3>
+              <p className="mt-1 text-sm text-stone-500">Manage identity, verification, security state, and organization assignment.</p>
             </div>
-            <div className="p-6 overflow-y-auto flex-1 space-y-2">
-              {policies.map(p => (
-                <label key={p.policy_id} className="flex items-center space-x-3 p-3 border border-gray-100 rounded-lg hover:bg-gray-50 cursor-pointer">
-                  <input 
-                    type="checkbox" 
-                    className="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500"
-                    checked={selectedItems.includes(p.policy_id)}
-                    onChange={() => toggleSelection(p.policy_id)}
-                  />
-                  <div>
-                    <div className="font-medium text-gray-900">{p.policy_name}</div>
-                    <div className="text-xs text-gray-500">{p.description}</div>
+            <form onSubmit={saveUser} className="overflow-y-auto p-6">
+              <div className="grid gap-4 md:grid-cols-2">
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Username<Input value={userForm.username} onChange={(event) => setUserForm({ ...userForm, username: event.target.value })} required /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Email<Input type="email" value={userForm.email} onChange={(event) => setUserForm({ ...userForm, email: event.target.value })} required /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Display Name<Input value={userForm.display_name} onChange={(event) => setUserForm({ ...userForm, display_name: event.target.value })} required /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Job Title<Input value={userForm.job_title} onChange={(event) => setUserForm({ ...userForm, job_title: event.target.value })} /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Given Name<Input value={userForm.given_name} onChange={(event) => setUserForm({ ...userForm, given_name: event.target.value })} required /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Family Name<Input value={userForm.family_name} onChange={(event) => setUserForm({ ...userForm, family_name: event.target.value })} required /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Phone<Input value={userForm.phone_number} onChange={(event) => setUserForm({ ...userForm, phone_number: event.target.value })} /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Organization Unit
+                  <select className="h-10 rounded-md border border-stone-200 px-3 text-sm" value={userForm.organization_unit_id} onChange={(event) => setUserForm({ ...userForm, organization_unit_id: event.target.value })}>
+                    <option value="">None</option>
+                    {orgUnits.map((orgUnit) => <option key={orgUnit.organization_unit_id} value={orgUnit.organization_unit_id}>{orgUnit.organization_unit_name}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Locale<Input value={userForm.locale} onChange={(event) => setUserForm({ ...userForm, locale: event.target.value })} /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Timezone<Input value={userForm.timezone} onChange={(event) => setUserForm({ ...userForm, timezone: event.target.value })} /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Status
+                  <select className="h-10 rounded-md border border-stone-200 px-3 text-sm" value={userForm.status} onChange={(event) => setUserForm({ ...userForm, status: event.target.value })}>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="pending">Pending</option>
+                    <option value="suspended">Suspended</option>
+                    <option value="locked">Locked</option>
+                  </select>
+                </label>
+              </div>
+              <div className="mt-5 grid gap-3 rounded-2xl bg-stone-50 p-4 md:grid-cols-3">
+                <label className="flex items-center gap-2 text-sm font-semibold text-stone-700"><input type="checkbox" checked={userForm.email_verified} onChange={(event) => setUserForm({ ...userForm, email_verified: event.target.checked })} /> Email verified</label>
+                <label className="flex items-center gap-2 text-sm font-semibold text-stone-700"><input type="checkbox" checked={userForm.phone_verified} onChange={(event) => setUserForm({ ...userForm, phone_verified: event.target.checked })} /> Phone verified</label>
+                <label className="flex items-center gap-2 text-sm font-semibold text-stone-700"><input type="checkbox" checked={userForm.mfa_enabled} onChange={(event) => setUserForm({ ...userForm, mfa_enabled: event.target.checked })} /> MFA enabled</label>
+              </div>
+              {!editingUser && (
+                <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                  A temporary password will be generated after creation.
+                </div>
+              )}
+              <div className="mt-6 flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setIsUserModalOpen(false)}>Cancel</Button>
+                <Button type="submit" disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save User</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {isRolesModalOpen && managingForUser && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-[1.75rem] border border-stone-200 bg-[#f8f5ec] shadow-2xl">
+            <div className="border-b border-stone-200 bg-white px-6 py-5">
+              <h3 className="text-xl font-black text-stone-950">Assign Roles</h3>
+              <p className="mt-1 text-sm text-stone-500">{managingForUser.display_name} · {managingForUser.email}</p>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-6">
+              {assignedRoleRows.map((row) => (
+                <div key={row.id} className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-white p-3">
+                  <div className="flex-1">
+                    <SearchableSelect options={roleOptions} value={row.role_id} onChange={(value) => setAssignedRoleRows(assignedRoleRows.map((item) => item.id === row.id ? { ...item, role_id: value } : item))} placeholder="Select a role..." />
                   </div>
+                  <button type="button" onClick={() => setAssignedRoleRows(assignedRoleRows.filter((item) => item.id !== row.id))} className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-700"><Trash2 size={18} /></button>
+                </div>
+              ))}
+              <Button type="button" variant="ghost" onClick={() => setAssignedRoleRows([...assignedRoleRows, { id: crypto.randomUUID(), role_id: "" }])}><Plus className="mr-2 h-4 w-4" /> Add role</Button>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-stone-200 bg-white p-5">
+              <Button variant="outline" onClick={() => setIsRolesModalOpen(false)}>Cancel</Button>
+              <Button onClick={handleSaveRoles} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Roles</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isPolicyModalOpen && managingForUser && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-[1.75rem] bg-white shadow-2xl">
+            <div className="border-b border-stone-100 px-6 py-4">
+              <h3 className="text-lg font-black text-stone-950">Direct Policy Overrides</h3>
+              <p className="mt-1 text-sm text-stone-500">{managingForUser.display_name}. Prefer roles unless this is an exception.</p>
+            </div>
+            <div className="flex-1 space-y-2 overflow-y-auto p-6">
+              {policies.map((policy) => (
+                <label key={policy.policy_id} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-stone-100 p-3 hover:bg-stone-50">
+                  <input type="checkbox" className="mt-1" checked={selectedItems.includes(policy.policy_id)} onChange={() => setSelectedItems((prev) => prev.includes(policy.policy_id) ? prev.filter((id) => id !== policy.policy_id) : [...prev, policy.policy_id])} />
+                  <span>
+                    <span className="block font-semibold text-stone-950">{policy.policy_name}</span>
+                    <span className="block text-xs text-stone-500">{policy.description}</span>
+                  </span>
                 </label>
               ))}
             </div>
-            <div className="p-6 border-t border-gray-100 flex justify-end space-x-3 bg-gray-50/50 rounded-b-2xl">
+            <div className="flex justify-end gap-2 border-t border-stone-100 bg-stone-50 p-5">
               <Button variant="outline" onClick={() => setIsPolicyModalOpen(false)}>Cancel</Button>
-              <Button onClick={handleSavePolicies} disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save Overrides
-              </Button>
+              <Button onClick={handleSavePolicies} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Overrides</Button>
             </div>
           </div>
         </div>

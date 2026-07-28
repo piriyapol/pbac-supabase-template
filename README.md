@@ -11,7 +11,9 @@ Reusable Next.js application template for teams that want a strong starting poin
 
 - Login flow and JWT verification
 - Server-side and API-level permission checks
-- Permission management UI for policies, roles, and user assignments
+- Permission management UI for policies, roles, user assignments, and admin user operations
+- Admin user support tools for creating users, editing IAM profile fields, changing account status, deactivating accounts, and generating temporary reset passwords
+- User self-service page for profile updates, password change, account health, and access visibility
 - Audit log viewer
 - Conditional data access demo showing owner and organization-unit row filtering
 - Example seed data with neutral role and policy names
@@ -100,6 +102,10 @@ Open `/examples` after seeding the database to verify scoped data access:
 - `member@example.com` can create, read, update, and delete only records where `resource:owner_id` equals `${request:user.id}`.
 
 For scoped data features, route handlers must apply the condition as a query filter before returning rows. Do not rely on hiding rows in the UI.
+
+Open `/account` as any seeded user to review self-service profile settings, roles, groups, organization unit, and a plain-language summary of what that user can access.
+
+Open `/settings/authorization`, then choose `User Access`, as an access manager or platform admin to manage users and support sign-in issues.
 
 ## Login troubleshooting
 

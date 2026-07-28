@@ -11,51 +11,79 @@ export default function AuthorizationSettingsPage() {
   const [activeTab, setActiveTab] = useState<Tab>("policies");
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-col space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Authorization & PBAC</h1>
-        <p className="text-gray-500">
-          Manage the reusable policy, role, and user assignment layer for this template.
-        </p>
-      </div>
+    <div className="min-h-full bg-[#F4F1E8] p-6">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <section className="relative overflow-hidden rounded-[2rem] bg-[#181611] p-7 text-white shadow-[0_24px_80px_rgba(24,22,17,0.22)]">
+          <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-teal-300/15 blur-3xl" />
+          <div className="absolute bottom-0 left-20 h-24 w-72 rounded-full bg-amber-300/20 blur-3xl" />
+          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.28em] text-amber-200">PBAC Control Room</p>
+              <h1 className="mt-3 text-4xl font-black tracking-tight">Authorization & Access</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-300">
+                Build reusable roles, attach policies, and use condition templates so non-admin users only see related records.
+              </p>
+            </div>
+            <div className="grid gap-2 text-sm sm:grid-cols-3">
+              <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+                <div className="text-xs uppercase tracking-[0.18em] text-stone-400">Step 1</div>
+                <div className="mt-1 font-bold">Policies</div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+                <div className="text-xs uppercase tracking-[0.18em] text-stone-400">Step 2</div>
+                <div className="mt-1 font-bold">Roles</div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+                <div className="text-xs uppercase tracking-[0.18em] text-stone-400">Step 3</div>
+                <div className="mt-1 font-bold">Users</div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        {/* Tabs Header */}
-        <div className="flex border-b border-gray-200 bg-gray-50/50">
-          <button
-            onClick={() => setActiveTab("policies")}
-            className={`px-6 py-4 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === "policies"
-                ? "border-indigo-600 text-indigo-700 bg-white"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-            }`}
-          >
-            Policies (Rules)
-          </button>
-          <button
-            onClick={() => setActiveTab("roles")}
-            className={`px-6 py-4 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === "roles"
-                ? "border-indigo-600 text-indigo-700 bg-white"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-            }`}
-          >
-            Roles
-          </button>
-          <button
-            onClick={() => setActiveTab("users")}
-            className={`px-6 py-4 text-sm font-medium transition-colors border-b-2 ${
-              activeTab === "users"
-                ? "border-indigo-600 text-indigo-700 bg-white"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-            }`}
-          >
-            User Access
-          </button>
+        <div className="rounded-[1.75rem] border border-stone-200 bg-white/85 p-2 shadow-sm backdrop-blur">
+          {/* Tabs Header */}
+          <div className="grid gap-2 md:grid-cols-3">
+            <button
+              onClick={() => setActiveTab("policies")}
+              className={`rounded-2xl px-5 py-4 text-left transition-all ${
+                activeTab === "policies"
+                  ? "bg-stone-950 text-white shadow-lg shadow-stone-950/15"
+                  : "bg-[#FBFAF6] text-stone-600 hover:bg-stone-100"
+              }`}
+            >
+              <div className="text-xs font-bold uppercase tracking-[0.18em] opacity-70">Rules</div>
+              <div className="mt-1 text-lg font-black">Policies</div>
+              <div className="mt-1 text-xs opacity-75">Actions, resources, and conditions</div>
+            </button>
+            <button
+              onClick={() => setActiveTab("roles")}
+              className={`rounded-2xl px-5 py-4 text-left transition-all ${
+                activeTab === "roles"
+                  ? "bg-stone-950 text-white shadow-lg shadow-stone-950/15"
+                  : "bg-[#FBFAF6] text-stone-600 hover:bg-stone-100"
+              }`}
+            >
+              <div className="text-xs font-bold uppercase tracking-[0.18em] opacity-70">Bundles</div>
+              <div className="mt-1 text-lg font-black">Roles</div>
+              <div className="mt-1 text-xs opacity-75">Reusable permission sets</div>
+            </button>
+            <button
+              onClick={() => setActiveTab("users")}
+              className={`rounded-2xl px-5 py-4 text-left transition-all ${
+                activeTab === "users"
+                  ? "bg-stone-950 text-white shadow-lg shadow-stone-950/15"
+                  : "bg-[#FBFAF6] text-stone-600 hover:bg-stone-100"
+              }`}
+            >
+              <div className="text-xs font-bold uppercase tracking-[0.18em] opacity-70">Principals</div>
+              <div className="mt-1 text-lg font-black">User Access</div>
+              <div className="mt-1 text-xs opacity-75">Assignments and data visibility</div>
+            </button>
+          </div>
         </div>
 
-        {/* Tab Content */}
-        <div className="p-6">
+        <div className="rounded-[1.75rem] border border-stone-200 bg-white p-6 shadow-sm">
           {activeTab === "policies" && <PoliciesTab />}
           {activeTab === "roles" && <RolesTab />}
           {activeTab === "users" && <UsersAuthTab />}

@@ -105,6 +105,20 @@ export function NavbarUserProfile({ user }: { user: UserData | null }) {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)}></div>
           <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50 border border-gray-100">
+            <div className="border-b border-gray-100 px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Access</p>
+              <p className="mt-1 text-sm font-semibold capitalize text-gray-800">{user.status}</p>
+              <p className="mt-1 truncate text-xs text-gray-500">{user.email}</p>
+            </div>
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                router.push("/account");
+              }}
+              className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+            >
+              My Account
+            </button>
             <button
               onClick={() => {
                 setIsOpen(false);

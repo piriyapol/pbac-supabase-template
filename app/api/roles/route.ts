@@ -8,7 +8,7 @@ async function getRoles(request: Request) {
   const supabase = await getSupabaseServerClient();
   const { data, error } = await supabase
     .from('roles')
-    .select('*')
+    .select('*, role_policies(policies(policy_name, document))')
     .order('role_name', { ascending: true });
 
   if (error) {
