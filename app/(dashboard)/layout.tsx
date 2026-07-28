@@ -5,6 +5,7 @@ import { verifyToken } from "@/lib/auth/jwt";
 import { getSupabaseServerClient } from '@/utils/supabase/server';
 import { NavbarUserProfile } from "@/components/NavbarUserProfile";
 import { redirect } from "next/navigation";
+import { isSessionActive } from "@/lib/auth/session";
 
 export default async function DashboardLayout({
   children,
@@ -27,6 +28,11 @@ export default async function DashboardLayout({
     }
     
     const supabase = await getSupabaseServerClient();
+    const sessionIsActive = await isSessionActive({ supabase, payload, token });
+
+    if (!sessionIsActive) {
+      redirect('/login');
+    }
     
     // Fetch IAM profile data
     const { data: user } = await supabase

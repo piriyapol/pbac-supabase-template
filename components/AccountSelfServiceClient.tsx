@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, CircleDashed, Fingerprint, KeyRound, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, CircleDashed, Fingerprint, KeyRound, Loader2, Monitor, ShieldCheck, Sparkles } from "lucide-react";
 
 type AccessSummaryItem = {
   module: string;
@@ -36,6 +37,15 @@ type AccountProfile = {
   access_summary: AccessSummaryItem[];
 };
 
+type AuthSession = {
+  auth_session_id: string;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+};
+
 const scopeTone: Record<AccessSummaryItem["scope"], string> = {
   all: "bg-emerald-950 text-emerald-50",
   own: "bg-sky-950 text-sky-50",
@@ -50,6 +60,7 @@ function formatAction(action: string) {
 }
 
 export function AccountSelfServiceClient() {
+  const router = useRouter();
   const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -57,6 +68,8 @@ export function AccountSelfServiceClient() {
   const [error, setError] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [sessions, setSessions] = useState<AuthSession[]>([]);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     display_name: "",
     given_name: "",
@@ -98,8 +111,18 @@ export function AccountSelfServiceClient() {
     setLoading(false);
   };
 
+  const loadSessions = async () => {
+    const res = await fetch("/api/users/me/sessions");
+    if (!res.ok) return;
+
+    const data = await res.json();
+    setSessions(data.sessions || []);
+    setCurrentSessionId(data.current_session_id || null);
+  };
+
   useEffect(() => {
     loadProfile();
+    loadSessions();
   }, []);
 
   const saveProfile = async (event: React.FormEvent) => {
@@ -153,6 +176,20 @@ export function AccountSelfServiceClient() {
 
     setPasswordForm({ current_password: "", new_password: "", confirm_password: "" });
     setPasswordMessage("Password changed successfully.");
+  };
+
+  const revokeSession = async (sessionId: string) => {
+    const res = await fetch(`/api/users/me/sessions/${sessionId}`, {
+      method: "DELETE",
+    });
+
+    if (res.ok) {
+      await loadSessions();
+      if (sessionId === currentSessionId) {
+        router.push("/login");
+        router.refresh();
+      }
+    }
   };
 
   if (loading) {
@@ -352,6 +389,51 @@ export function AccountSelfServiceClient() {
               {profile.access_summary.length === 0 && (
                 <div className="rounded-2xl border border-dashed border-stone-300 bg-[#FBFAF6] p-8 text-center text-sm text-stone-500">
                   No access statements are attached to your account.
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section className="rounded-[1.75rem] border border-stone-200 bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-black text-stone-950">Active Sessions</h2>
+                <p className="mt-1 text-sm text-stone-500">Review signed-in devices and revoke sessions you no longer trust.</p>
+              </div>
+              <Monitor className="h-7 w-7 text-stone-700" />
+            </div>
+
+            <div className="mt-5 space-y-3">
+              {sessions.map((session) => {
+                const isCurrent = session.auth_session_id === currentSessionId;
+                const isRevoked = Boolean(session.revoked_at);
+
+                return (
+                  <div key={session.auth_session_id} className="rounded-2xl border border-stone-200 bg-[#FBFAF6] p-4">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs text-stone-500">{session.auth_session_id.slice(0, 8)}...</span>
+                          {isCurrent && <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">Current</span>}
+                          {isRevoked && <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800">Revoked</span>}
+                        </div>
+                        <div className="mt-2 text-sm text-stone-700">{session.user_agent || "Unknown device"}</div>
+                        <div className="mt-1 text-xs text-stone-500">
+                          IP {session.ip_address || "unknown"} · Created {new Date(session.created_at).toLocaleString()} · Expires {new Date(session.expires_at).toLocaleString()}
+                        </div>
+                      </div>
+                      <PermissionGate action="users:Write" resource="arn:pbac-template:users:sessions" mode="hide">
+                        <Button variant="outline" size="sm" disabled={isRevoked} onClick={() => revokeSession(session.auth_session_id)}>
+                          Revoke
+                        </Button>
+                      </PermissionGate>
+                    </div>
+                  </div>
+                );
+              })}
+              {sessions.length === 0 && (
+                <div className="rounded-2xl border border-dashed border-stone-300 bg-[#FBFAF6] p-8 text-center text-sm text-stone-500">
+                  No sessions found.
                 </div>
               )}
             </div>

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { fetchUserPolicies } from "./fetchPolicies";
 import { logAuditEvent } from "@/lib/logger";
 import { createSupabaseServiceClient } from "@/utils/supabase/service-role";
+import { isSessionActive } from "./session";
 
 type RequiredPermission = {
   action: string;
@@ -39,8 +40,12 @@ export async function requireAnyPermission(requiredPermissions: RequiredPermissi
     }
 
     const userId = payload.sub;
-
     const supabase = createSupabaseServiceClient();
+    const sessionIsActive = await isSessionActive({ supabase, payload, token });
+
+    if (!sessionIsActive) {
+      redirect('/login');
+    }
 
     const policies = await fetchUserPolicies(userId, supabase);
 

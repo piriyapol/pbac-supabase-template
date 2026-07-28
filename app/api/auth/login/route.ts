@@ -3,6 +3,7 @@ import { getSupabaseServerClient } from '@/utils/supabase/server';
 import { verifyPassword } from '@/lib/auth/password';
 import { signToken } from '@/lib/auth/jwt';
 import { logAuditEvent } from '@/lib/logger';
+import { createAuthSession, hashToken } from '@/lib/auth/session';
 
 export async function POST(request: Request) {
   try {
@@ -77,8 +78,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
 
-    // Generate JWT
-    const token = await signToken({ sub: user.user_id, email: user.email });
+    const provisionalToken = await signToken({ sub: user.user_id, email: user.email });
+    const sessionId = await createAuthSession({
+      supabase,
+      userId: user.user_id,
+      token: provisionalToken,
+      request,
+    });
+    const token = await signToken({ sub: user.user_id, email: user.email, sid: sessionId });
+    const { error: sessionUpdateError } = await supabase
+      .from('auth_sessions')
+      .update({ session_token_hash: hashToken(token) })
+      .eq('auth_session_id', sessionId);
+
+    if (sessionUpdateError) {
+      return NextResponse.json({ error: 'Could not create session' }, { status: 500 });
+    }
 
     await supabase
       .from('users')

@@ -4,6 +4,7 @@ import { verifyToken } from './jwt';
 import { checkPermissions } from './pbacEngine';
 import { fetchUserPolicies } from './fetchPolicies';
 import { createSupabaseServiceClient } from '@/utils/supabase/service-role';
+import { isSessionActive } from './session';
 
 /**
  * A Higher-Order Function to protect API Route Handlers.
@@ -40,10 +41,15 @@ export function withAuth(
       }
 
       const userId = payload.sub;
+      const supabase = createSupabaseServiceClient();
+
+      const sessionIsActive = await isSessionActive({ supabase, payload, token });
+      if (!sessionIsActive) {
+        return NextResponse.json({ error: 'Unauthorized - Session Revoked or Expired' }, { status: 401 });
+      }
 
       // 3. PBAC Check
       if (requiredAction && requiredResource) {
-        const supabase = createSupabaseServiceClient();
         const policies = await fetchUserPolicies(userId, supabase);
 
         const isAllowed = checkPermissions(policies, requiredAction, requiredResource);

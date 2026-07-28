@@ -4,6 +4,7 @@ import { AVAILABLE_ACTIONS, AVAILABLE_RESOURCES } from "@/lib/auth/permissions";
 import { fetchUserPolicies } from "@/lib/auth/fetchPolicies";
 import { verifyToken } from "@/lib/auth/jwt";
 import { checkPermissions } from "@/lib/auth/pbacEngine";
+import { isSessionActive } from "@/lib/auth/session";
 import { createSupabaseServiceClient } from "@/utils/supabase/service-role";
 
 export async function GET() {
@@ -19,6 +20,11 @@ export async function GET() {
   }
 
   const supabase = createSupabaseServiceClient();
+  const sessionIsActive = await isSessionActive({ supabase, payload, token });
+  if (!sessionIsActive) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const policies = await fetchUserPolicies(payload.sub, supabase);
 
   const permissions = AVAILABLE_ACTIONS.flatMap((action) =>

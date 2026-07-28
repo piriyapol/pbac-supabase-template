@@ -9,7 +9,8 @@ Every time when we implement new functions or update the existing functions, ple
 ## Core template scope
 
 - Authentication and session handling
-- Generic IAM user profiles, organization units, groups, identity providers, and optional session records
+- Forgot-password and reset-password token handling
+- Generic IAM user profiles, organization units, groups, identity providers, and session records
 - PBAC policy evaluation
 - Server-only Supabase service-role access for protected app data
 - Role and policy administration
@@ -47,6 +48,7 @@ Every time when we implement new functions or update the existing functions, ple
 
 - Actions should follow `module:Verb`, for example `users:Read`, `auth:Write`, `audit:Export`.
 - Resources should follow `arn:pbac-template:module[:scope]`, for example `arn:pbac-template:users:list`.
+- Self-service session review uses `users:Read` on `arn:pbac-template:users:sessions`; self-service session revoke uses `users:Write` on `arn:pbac-template:users:sessions`.
 - Prefer generic module names in the base template. Add product-specific modules only in the consumer app.
 
 ## Recommended customization order

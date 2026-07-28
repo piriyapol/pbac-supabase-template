@@ -10,6 +10,8 @@ Reusable Next.js application template for teams that want a strong starting poin
 ## What stays in the template
 
 - Login flow and JWT verification
+- Forgot-password and reset-password flow with expiring reset tokens
+- Session tracking, logout revocation, and self-service session revocation
 - Server-side and API-level permission checks
 - Server-only Supabase service-role access for protected reads/writes
 - Identity & Access UI for identities, role catalogs, policy rules, and direct entitlements
@@ -90,7 +92,8 @@ The base schema uses generic identity and access-management tables:
 - `organization_units` gives you a neutral structure for departments, tenants, business units, or teams.
 - `groups` and `group_memberships` are included as common IAM primitives, even though the first admin UI focuses on role and policy assignments.
 - `identity_providers` and `user_identities` prepare the template for local password auth, OIDC, SAML, or OAuth account linking.
-- `auth_sessions` is available for applications that want server-side session tracking or revocation in addition to the current JWT cookie flow.
+- `auth_sessions` records signed-in sessions so logout, password reset, and self-service revocation can invalidate active sessions.
+- `password_reset_tokens` stores hashed, expiring reset tokens for account recovery. Local development returns the reset URL for testing; production should send it through your mail provider.
 - `example_records` demonstrates conditional PBAC filtering for user-owned and organization-unit-scoped data.
 
 ## Conditional PBAC example
@@ -105,6 +108,8 @@ Open `/examples` after seeding the database to verify scoped data access:
 For scoped data features, route handlers must apply the condition as a query filter before returning rows. Do not rely on hiding rows in the UI.
 
 Open `/account` as any seeded user to review self-service profile settings, roles, groups, organization unit, and a plain-language summary of what that user can access.
+
+Open `/forgot-password` to test account recovery. In local development the API returns a reset URL; wire your production email provider before using it with real users.
 
 Open `/settings/authorization` as an access manager or platform admin to use the Identity & Access console: identity lifecycle support, role catalog management, policy rules, and direct entitlement review.
 

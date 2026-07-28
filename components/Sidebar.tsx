@@ -29,10 +29,8 @@ export function Sidebar() {
   const router = useRouter();
   const { loading, canAny } = useCapabilities();
 
-  const handleLogout = () => {
-    document.cookie = "pbac_template_token=; path=/; max-age=0";
-    document.cookie = "pbac_template_actor_id=; path=/; max-age=0";
-    document.cookie = "pbac_template_actor_email=; path=/; max-age=0";
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
     router.push("/login");
   };
 

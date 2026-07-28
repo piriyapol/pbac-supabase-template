@@ -29,6 +29,7 @@ export const AVAILABLE_RESOURCES = [
   "arn:pbac-template:users:*",
   "arn:pbac-template:users:profile",
   "arn:pbac-template:users:list",
+  "arn:pbac-template:users:sessions",
 
   // Audit
   "arn:pbac-template:audit:*",
