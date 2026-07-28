@@ -7,6 +7,7 @@ import { LogOut } from "lucide-react";
 
 const navItems = [
   { href: "/", icon: "◫", label: "Template Overview" },
+  { href: "/examples", icon: "◇", label: "Conditional Data Demo" },
   { href: "/settings/authorization", icon: "⛨", label: "Permission Management" },
   { href: "/settings/audit-logs", icon: "📋", label: "Audit Logs", isSubItem: true },
 ];

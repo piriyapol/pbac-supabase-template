@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Loader2, Plus, Edit, Trash2, X, ChevronDown, Check, Code2, LayoutTemplate, PlusCircle } from "lucide-react";
-import { AVAILABLE_ACTIONS, AVAILABLE_RESOURCES, AVAILABLE_MODULES } from "@/lib/auth/permissions";
+import { Loader2, Plus, Edit, Trash2, X, ChevronDown, Check, PlusCircle } from "lucide-react";
+import { AVAILABLE_ACTIONS, AVAILABLE_RESOURCES, AVAILABLE_MODULES, AVAILABLE_CONDITION_KEYS, CONDITION_TEMPLATES } from "@/lib/auth/permissions";
 
 interface ConditionItem {
   operator: string;
@@ -25,6 +24,23 @@ const COMMON_OPERATORS = [
   "NumericEquals", "NumericNotEquals", "NumericLessThan", "NumericGreaterThan",
   "Bool", "IpAddress", "NotIpAddress", "Null"
 ];
+
+const DEFAULT_POLICY_DOCUMENT = {
+  Version: "2024-07-17",
+  Statement: [
+    {
+      Sid: "OwnExampleRecords",
+      Effect: "Allow",
+      Action: ["example-records:Read", "example-records:Write"],
+      Resource: ["arn:pbac-template:example-records:*"],
+      Condition: {
+        StringEquals: {
+          "resource:owner_id": "${request:user.id}"
+        }
+      }
+    }
+  ]
+};
 
 // --- Custom Multi-Select Dropdown ---
 function MultiSelect({ 
@@ -120,12 +136,18 @@ export function PoliciesTab() {
   const [formData, setFormData] = useState({
     policy_name: "",
     description: "",
-    document: "{\n  \"Version\": \"2024-07-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"*\"],\n      \"Resource\": [\"*\"]\n    }\n  ]\n}"
+    document: JSON.stringify(DEFAULT_POLICY_DOCUMENT, null, 2)
   });
 
   const [policyVersion, setPolicyVersion] = useState("2024-07-17");
   const [statements, setStatements] = useState<Statement[]>([
-    { Effect: "Allow", Action: ["*"], Resource: ["*"], Condition: [] }
+    {
+      Sid: "OwnExampleRecords",
+      Effect: "Allow",
+      Action: ["example-records:Read", "example-records:Write"],
+      Resource: ["arn:pbac-template:example-records:*"],
+      Condition: [{ operator: "StringEquals", key: "resource:owner_id", value: "${request:user.id}" }]
+    }
   ]);
 
   const fetchPolicies = async () => {
@@ -225,10 +247,18 @@ export function PoliciesTab() {
       setFormData({
         policy_name: "",
         description: "",
-        document: "{\n  \"Version\": \"2024-07-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"*\"],\n      \"Resource\": [\"*\"]\n    }\n  ]\n}"
+        document: JSON.stringify(DEFAULT_POLICY_DOCUMENT, null, 2)
       });
       setPolicyVersion("2024-07-17");
-      setStatements([{ Effect: "Allow", Action: ["*"], Resource: ["*"], Condition: [] }]);
+      setStatements([
+        {
+          Sid: "OwnExampleRecords",
+          Effect: "Allow",
+          Action: ["example-records:Read", "example-records:Write"],
+          Resource: ["arn:pbac-template:example-records:*"],
+          Condition: [{ operator: "StringEquals", key: "resource:owner_id", value: "${request:user.id}" }]
+        }
+      ]);
     }
     setIsJsonMode(false);
     setBuilderMode("simple");
@@ -357,6 +387,58 @@ export function PoliciesTab() {
     setStatements(newStatements);
   };
 
+  const setConditionTemplate = (index: number, templateId: string) => {
+    const newStatements = [...statements];
+    const template = CONDITION_TEMPLATES.find((item) => item.id === templateId);
+
+    newStatements[index] = {
+      ...newStatements[index],
+      Condition: template
+        ? Object.entries(template.condition.StringEquals).map(([key, value]) => ({
+            operator: "StringEquals",
+            key,
+            value,
+          }))
+        : [],
+    };
+
+    setStatements(newStatements);
+  };
+
+  const getConditionTemplateId = (statement: Statement) => {
+    if (!statement.Condition || statement.Condition.length === 0) return "all";
+
+    for (const template of CONDITION_TEMPLATES) {
+      const [key, value] = Object.entries(template.condition.StringEquals)[0];
+      const matches = statement.Condition.some((condition) =>
+        condition.operator === "StringEquals" &&
+        condition.key === key &&
+        condition.value === value
+      );
+      if (matches) return template.id;
+    }
+
+    return "custom";
+  };
+
+  const applyJsonTemplate = (templateId: string) => {
+    const template = CONDITION_TEMPLATES.find((item) => item.id === templateId);
+    const document = {
+      Version: "2024-07-17",
+      Statement: [
+        {
+          Sid: templateId === "same-org-unit" ? "SameOrganizationExampleRecords" : "ScopedExampleRecords",
+          Effect: "Allow",
+          Action: ["example-records:Read", "example-records:Write"],
+          Resource: ["arn:pbac-template:example-records:*"],
+          ...(template ? { Condition: template.condition } : {}),
+        }
+      ]
+    };
+
+    setFormData({ ...formData, document: JSON.stringify(document, null, 2) });
+  };
+
   if (loading) {
     return <div className="py-12 flex justify-center"><Loader2 className="animate-spin text-gray-400" size={32} /></div>;
   }
@@ -477,6 +559,21 @@ export function PoliciesTab() {
                 {isJsonMode ? (
                   <div className="space-y-3 h-full flex flex-col">
                     <label className="block text-[12.5px] font-semibold text-[#667085] uppercase tracking-[0.03em] mb-1.5">Raw JSON Document</label>
+                    <div className="rounded-xl border border-[#E2E5EB] bg-[#FAFAFA] p-3">
+                      <div className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.03em] text-[#667085]">Condition JSON templates</div>
+                      <div className="flex flex-wrap gap-2">
+                        {CONDITION_TEMPLATES.map((template) => (
+                          <button
+                            key={template.id}
+                            type="button"
+                            onClick={() => applyJsonTemplate(template.id)}
+                            className="rounded-full border border-[#D6DBE6] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#1B2438] hover:border-[#2F6F6E] hover:text-[#2F6F6E]"
+                          >
+                            {template.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     <textarea 
                       className="w-full flex-1 min-h-[400px] p-4 text-[13px] font-mono border border-[#E2E5EB] rounded-xl focus:border-[#2F6F6E] focus:ring-[3px] focus:ring-[#2F6F6E]/15 outline-none bg-[#EEF1F6]/50 text-[#1B2438]"
                       value={formData.document}
@@ -627,6 +724,24 @@ export function PoliciesTab() {
                                       <span className="text-[#667085] text-[12.5px] ml-auto">destructive</span>
                                     </label>
                                   </div>
+
+                                  <div className="mt-4 rounded-xl border border-[#E2E5EB] bg-[#FAFAFA] p-3">
+                                    <label className="block text-[12.5px] font-semibold text-[#667085] uppercase tracking-[0.03em] mb-1.5">Which records?</label>
+                                    <select
+                                      className="w-full rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-[14px] text-[#1B2438] focus:border-[#2F6F6E] focus:outline-none"
+                                      value={getConditionTemplateId(stmt)}
+                                      onChange={(event) => setConditionTemplate(idx, event.target.value)}
+                                    >
+                                      <option value="all">All records allowed by the selected resource</option>
+                                      {CONDITION_TEMPLATES.map((template) => (
+                                        <option key={template.id} value={template.id}>{template.label}</option>
+                                      ))}
+                                      <option value="custom" disabled>Custom condition configured in Advanced mode</option>
+                                    </select>
+                                    <p className="mt-2 text-[12.5px] leading-5 text-[#667085]">
+                                      Use scoped options for non-admin roles so table APIs can filter rows before returning data.
+                                    </p>
+                                  </div>
                                 </>
                               )}
 
@@ -691,11 +806,17 @@ export function PoliciesTab() {
                                         </select>
                                         <input 
                                           type="text"
+                                          list="pbac-condition-keys"
                                           placeholder="Key (e.g. request:Department)" 
                                           className="px-2 py-1.5 border border-[#E2E5EB] rounded-lg text-[13px] font-mono focus:border-[#2F6F6E] focus:outline-none"
                                           value={cond.key}
                                           onChange={(e) => updateCondition(idx, cIdx, "key", e.target.value)}
                                         />
+                                        <datalist id="pbac-condition-keys">
+                                          {AVAILABLE_CONDITION_KEYS.map((key) => (
+                                            <option key={key} value={key} />
+                                          ))}
+                                        </datalist>
                                         <input 
                                           type="text"
                                           placeholder="Value" 

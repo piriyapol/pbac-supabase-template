@@ -101,6 +101,21 @@ create table auth_sessions (
     revoked_at timestamptz
 );
 
+create table example_records (
+    example_record_id uuid primary key default gen_random_uuid(),
+    record_key varchar(80) not null unique,
+    title varchar(200) not null,
+    description text,
+    status varchar(30) not null default 'draft' check (status in ('draft', 'active', 'archived')),
+    owner_id uuid not null references users(user_id) on delete cascade,
+    organization_unit_id uuid references organization_units(organization_unit_id) on delete set null,
+    created_by uuid references users(user_id) on delete set null,
+    updated_by uuid references users(user_id) on delete set null,
+    metadata jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+);
+
 create table user_roles (
     user_role_id uuid primary key default gen_random_uuid(),
     user_id uuid not null references users(user_id) on delete cascade,
@@ -163,6 +178,9 @@ create index idx_group_memberships_user on group_memberships(user_id);
 create index idx_user_identities_user on user_identities(user_id);
 create index idx_auth_sessions_user on auth_sessions(user_id);
 create index idx_auth_sessions_expires on auth_sessions(expires_at);
+create index idx_example_records_owner on example_records(owner_id);
+create index idx_example_records_organization_unit on example_records(organization_unit_id);
+create index idx_example_records_status on example_records(status);
 
 grant usage on schema public to anon, authenticated, service_role;
 grant all privileges on all tables in schema public to anon, authenticated, service_role;

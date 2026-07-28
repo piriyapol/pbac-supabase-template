@@ -11,6 +11,11 @@ export interface PolicyDocument {
   Statement: PolicyStatement[];
 }
 
+export interface RecordAccessFilter {
+  column: string;
+  value: string;
+}
+
 /**
  * Validates a single statement against a requested action and resource.
  * Supports basic wildcard matching (e.g., 'users:*').
@@ -98,4 +103,73 @@ export function checkPermissions(
   }
 
   return isAllowed;
+}
+
+export function getMatchingAllowStatements(
+  policies: PolicyDocument[],
+  requestedAction: string,
+  requestedResource: string
+): PolicyStatement[] {
+  return policies.flatMap((policy) =>
+    policy.Statement.filter((statement) =>
+      statement.Effect === 'Allow' &&
+      isMatch(statement.Action, requestedAction) &&
+      isMatch(statement.Resource, requestedResource)
+    )
+  );
+}
+
+export function hasUnconditionalAllow(
+  policies: PolicyDocument[],
+  requestedAction: string,
+  requestedResource: string
+): boolean {
+  return getMatchingAllowStatements(policies, requestedAction, requestedResource)
+    .some((statement) => !statement.Condition);
+}
+
+function resolveConditionValue(value: unknown, context: Record<string, any>): unknown {
+  if (typeof value === 'string' && value.startsWith('${') && value.endsWith('}')) {
+    return context[value.slice(2, -1)];
+  }
+
+  return value;
+}
+
+export function getRecordAccessFilters(
+  policies: PolicyDocument[],
+  requestedAction: string,
+  requestedResource: string,
+  context: Record<string, any>
+): RecordAccessFilter[] {
+  const filters: RecordAccessFilter[] = [];
+  const supportedResourceKeys: Record<string, string> = {
+    'resource:owner_id': 'owner_id',
+    'resource:created_by': 'created_by',
+    'resource:organization_unit_id': 'organization_unit_id',
+  };
+
+  for (const statement of getMatchingAllowStatements(policies, requestedAction, requestedResource)) {
+    const stringEquals = statement.Condition?.StringEquals;
+    if (!stringEquals || typeof stringEquals !== 'object') continue;
+
+    for (const [conditionKey, expectedValue] of Object.entries(stringEquals)) {
+      const column = supportedResourceKeys[conditionKey];
+      if (!column) continue;
+
+      const values = Array.isArray(expectedValue) ? expectedValue : [expectedValue];
+      for (const value of values) {
+        const resolved = resolveConditionValue(value, context);
+        if (typeof resolved === 'string' && resolved.length > 0) {
+          filters.push({ column, value: resolved });
+        }
+      }
+    }
+  }
+
+  return filters.filter((filter, index, allFilters) =>
+    allFilters.findIndex((candidate) =>
+      candidate.column === filter.column && candidate.value === filter.value
+    ) === index
+  );
 }

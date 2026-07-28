@@ -14,20 +14,23 @@ INSERT INTO policies (policy_name, document, description) VALUES
 ),
 (
   'Access Manager Policy',
-  '{"Version":"2024-07-17","Statement":[{"Sid":"AccessManagerDashboard","Effect":"Allow","Action":["dashboard:Read"],"Resource":["arn:pbac-template:dashboard"]},{"Sid":"AccessManagerAuth","Effect":"Allow","Action":["auth:Read","auth:Write","users:Read"],"Resource":["arn:pbac-template:auth:*","arn:pbac-template:users:list"]}]}',
-  'Manage roles, policies, and user assignments.'
+  '{"Version":"2024-07-17","Statement":[{"Sid":"AccessManagerDashboard","Effect":"Allow","Action":["dashboard:Read"],"Resource":["arn:pbac-template:dashboard"]},{"Sid":"AccessManagerSettings","Effect":"Allow","Action":["settings:Read"],"Resource":["arn:pbac-template:settings:*"]},{"Sid":"AccessManagerAuth","Effect":"Allow","Action":["auth:Read","auth:Write","users:Read"],"Resource":["arn:pbac-template:auth:*","arn:pbac-template:users:list"]},{"Sid":"AccessManagerOrgRecords","Effect":"Allow","Action":["example-records:Read","example-records:Write"],"Resource":["arn:pbac-template:example-records:*"],"Condition":{"StringEquals":{"resource:organization_unit_id":"${request:user.organization_unit_id}"}}}]}',
+  'Manage access configuration and example records in the same organization unit.'
 ),
 (
   'Auditor Policy',
-  '{"Version":"2024-07-17","Statement":[{"Sid":"AuditorDashboard","Effect":"Allow","Action":["dashboard:Read"],"Resource":["arn:pbac-template:dashboard"]},{"Sid":"AuditorLogs","Effect":"Allow","Action":["audit:Read","audit:Export"],"Resource":["arn:pbac-template:audit:*"]}]}',
-  'Review audit activity without changing access configuration.'
+  '{"Version":"2024-07-17","Statement":[{"Sid":"AuditorDashboard","Effect":"Allow","Action":["dashboard:Read"],"Resource":["arn:pbac-template:dashboard"]},{"Sid":"AuditorSettings","Effect":"Allow","Action":["settings:Read"],"Resource":["arn:pbac-template:settings:*"]},{"Sid":"AuditorLogs","Effect":"Allow","Action":["audit:Read","audit:Export"],"Resource":["arn:pbac-template:audit:*"]},{"Sid":"AuditorOrgRecordsReadOnly","Effect":"Allow","Action":["example-records:Read"],"Resource":["arn:pbac-template:example-records:*"],"Condition":{"StringEquals":{"resource:organization_unit_id":"${request:user.organization_unit_id}"}}}]}',
+  'Review audit activity and read same-organization example records without changing them.'
 ),
 (
   'Member Policy',
-  '{"Version":"2024-07-17","Statement":[{"Sid":"MemberDashboard","Effect":"Allow","Action":["dashboard:Read"],"Resource":["arn:pbac-template:dashboard"]},{"Sid":"MemberProfile","Effect":"Allow","Action":["users:Read","users:Write"],"Resource":["arn:pbac-template:users:profile"]}]}',
-  'Basic signed-in access for a standard application member.'
+  '{"Version":"2024-07-17","Statement":[{"Sid":"MemberDashboard","Effect":"Allow","Action":["dashboard:Read"],"Resource":["arn:pbac-template:dashboard"]},{"Sid":"MemberProfile","Effect":"Allow","Action":["users:Read","users:Write"],"Resource":["arn:pbac-template:users:profile"]},{"Sid":"MemberOwnRecords","Effect":"Allow","Action":["example-records:Read","example-records:Write","example-records:Delete"],"Resource":["arn:pbac-template:example-records:*"],"Condition":{"StringEquals":{"resource:owner_id":"${request:user.id}"}}}]}',
+  'Basic signed-in access with CRUD limited to records owned by the user.'
 )
-ON CONFLICT (policy_name) DO NOTHING;
+ON CONFLICT (policy_name) DO UPDATE SET
+  document = excluded.document,
+  description = excluded.description,
+  updated_at = now();
 
 INSERT INTO roles (role_name, description) VALUES
 ('platform_admin', 'Full platform administrator'),
@@ -115,6 +118,30 @@ INSERT INTO group_memberships (group_id, user_id)
 SELECT g.group_id, u.user_id FROM groups g, users u WHERE g.group_name = 'audit_reviewers' AND u.user_code = 'tpl003' ON CONFLICT DO NOTHING;
 INSERT INTO group_memberships (group_id, user_id)
 SELECT g.group_id, u.user_id FROM groups g, users u WHERE g.group_name = 'application_members' AND u.user_code in ('tpl001', 'tpl002', 'tpl003', 'tpl004') ON CONFLICT DO NOTHING;
+
+INSERT INTO example_records (
+  record_key,
+  title,
+  description,
+  status,
+  owner_id,
+  organization_unit_id,
+  created_by,
+  updated_by
+) VALUES
+('admin-ops-playbook', 'Admin operations playbook', 'Visible to platform admins and same-organization scoped users in Platform Operations.', 'active', (SELECT user_id FROM users WHERE user_code = 'tpl001'), (SELECT organization_unit_id FROM organization_units WHERE organization_unit_name = 'Platform Operations'), (SELECT user_id FROM users WHERE user_code = 'tpl001'), (SELECT user_id FROM users WHERE user_code = 'tpl001')),
+('access-review-checklist', 'Access review checklist', 'Owned by the access manager and scoped to Security.', 'active', (SELECT user_id FROM users WHERE user_code = 'tpl002'), (SELECT organization_unit_id FROM organization_units WHERE organization_unit_name = 'Security'), (SELECT user_id FROM users WHERE user_code = 'tpl002'), (SELECT user_id FROM users WHERE user_code = 'tpl002')),
+('audit-evidence-note', 'Audit evidence note', 'Owned by the auditor and scoped to Security.', 'draft', (SELECT user_id FROM users WHERE user_code = 'tpl003'), (SELECT organization_unit_id FROM organization_units WHERE organization_unit_name = 'Security'), (SELECT user_id FROM users WHERE user_code = 'tpl003'), (SELECT user_id FROM users WHERE user_code = 'tpl003')),
+('member-product-note', 'Member product note', 'Owned by the standard member and scoped to Product.', 'active', (SELECT user_id FROM users WHERE user_code = 'tpl004'), (SELECT organization_unit_id FROM organization_units WHERE organization_unit_name = 'Product'), (SELECT user_id FROM users WHERE user_code = 'tpl004'), (SELECT user_id FROM users WHERE user_code = 'tpl004')),
+('member-private-draft', 'Member private draft', 'A second member-owned row to demonstrate owner-only CRUD.', 'draft', (SELECT user_id FROM users WHERE user_code = 'tpl004'), (SELECT organization_unit_id FROM organization_units WHERE organization_unit_name = 'Product'), (SELECT user_id FROM users WHERE user_code = 'tpl004'), (SELECT user_id FROM users WHERE user_code = 'tpl004'))
+ON CONFLICT (record_key) DO UPDATE SET
+  title = excluded.title,
+  description = excluded.description,
+  status = excluded.status,
+  owner_id = excluded.owner_id,
+  organization_unit_id = excluded.organization_unit_id,
+  updated_by = excluded.updated_by,
+  updated_at = now();
 
 INSERT INTO user_roles (user_id, role_id)
 SELECT u.user_id, r.role_id FROM users u, roles r WHERE u.user_code = 'tpl001' AND r.role_name = 'platform_admin' ON CONFLICT DO NOTHING;

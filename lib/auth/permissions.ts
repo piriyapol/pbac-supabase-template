@@ -3,6 +3,7 @@ export const AVAILABLE_MODULES = [
   "users",
   "audit",
   "settings",
+  "example-records",
   "dashboard",
   "*"
 ] as const;
@@ -13,7 +14,8 @@ export const AVAILABLE_ACTIONS = [
   "auth:Read", "auth:Write", "auth:Delete",
   "users:Read", "users:Write", "users:Delete",
   "audit:Read", "audit:Export",
-  "settings:Read", "settings:Write"
+  "settings:Read", "settings:Write",
+  "example-records:Read", "example-records:Write", "example-records:Delete"
 ];
 
 export const AVAILABLE_RESOURCES = [
@@ -37,5 +39,50 @@ export const AVAILABLE_RESOURCES = [
   
   // Settings
   "arn:pbac-template:settings:*",
-  "arn:pbac-template:settings:authorization"
+  "arn:pbac-template:settings:authorization",
+
+  // Example data module
+  "arn:pbac-template:example-records:*",
+  "arn:pbac-template:example-records:list",
+  "arn:pbac-template:example-records:record"
+];
+
+export const AVAILABLE_CONDITION_KEYS = [
+  "resource:owner_id",
+  "resource:created_by",
+  "resource:organization_unit_id",
+  "request:user.id",
+  "request:user.email",
+  "request:user.organization_unit_id",
+  "request:user.group_ids"
+];
+
+export const CONDITION_TEMPLATES = [
+  {
+    id: "own-records",
+    label: "Only records owned by the signed-in user",
+    condition: {
+      StringEquals: {
+        "resource:owner_id": "${request:user.id}"
+      }
+    }
+  },
+  {
+    id: "created-by-me",
+    label: "Only records created by the signed-in user",
+    condition: {
+      StringEquals: {
+        "resource:created_by": "${request:user.id}"
+      }
+    }
+  },
+  {
+    id: "same-org-unit",
+    label: "Only records in the signed-in user's organization unit",
+    condition: {
+      StringEquals: {
+        "resource:organization_unit_id": "${request:user.organization_unit_id}"
+      }
+    }
+  }
 ];

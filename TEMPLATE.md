@@ -14,12 +14,14 @@ Every time when we implement new functions or update the existing functions, ple
 - Role and policy administration
 - User-role and user-policy assignment
 - Audit logging and review
+- Conditional data access examples for owner and organization-unit row scopes
 
 ## Change checklist
 
 - Add or update the required permission on the page, server action, route handler, or helper function.
 - Add the action and resource examples in [lib/auth/permissions.ts](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/lib/auth/permissions.ts).
 - Update example policies in [supabase/seed.sql](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/supabase/seed.sql).
+- When a policy has a `Condition`, apply the matching row filter in the API/database query before returning data.
 - If the change affects auditability, add or update audit logging.
 - Keep names generic unless the consuming product intentionally customizes them.
 
@@ -29,8 +31,10 @@ Every time when we implement new functions or update the existing functions, ple
 2. Add the required permission check with the correct action and resource.
 3. Add the action and resource strings to `permissions.ts`.
 4. Add or update a seeded example policy that grants the new permission.
-5. Log sensitive writes, security events, or admin events to `audit_logs`.
-6. Verify the feature with both an allowed and a denied user.
+5. If non-admin users should only see related records, add a condition such as `resource:owner_id = ${request:user.id}` or `resource:organization_unit_id = ${request:user.organization_unit_id}`.
+6. Enforce the condition in the route handler query or mutation check.
+7. Log sensitive writes, security events, or admin events to `audit_logs`.
+8. Verify the feature with both an allowed and a denied user.
 
 ## Naming convention
 

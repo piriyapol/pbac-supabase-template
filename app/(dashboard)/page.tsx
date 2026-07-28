@@ -1,29 +1,9 @@
 import { requirePermission } from "@/lib/auth/server-auth";
-import { getSupabaseServerClient } from "@/utils/supabase/server";
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
-  const supabase = await getSupabaseServerClient();
   await requirePermission("dashboard:Read", "arn:pbac-template:dashboard");
-
-  const [
-    { count: usersCount },
-    { count: rolesCount },
-    { count: policiesCount },
-    { count: assignmentsCount },
-    { data: recentAuditLogs },
-  ] = await Promise.all([
-    supabase.from("users").select("*", { count: "exact", head: true }),
-    supabase.from("roles").select("*", { count: "exact", head: true }),
-    supabase.from("policies").select("*", { count: "exact", head: true }),
-    supabase.from("user_roles").select("*", { count: "exact", head: true }),
-    supabase
-      .from("audit_logs")
-      .select("audit_log_id, timestamp, actor_email, action, resource_type, status, severity")
-      .order("timestamp", { ascending: false })
-      .limit(6),
-  ]);
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">
@@ -34,52 +14,53 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
-          <span className="text-sm font-medium text-gray-500 uppercase tracking-wide">Users</span>
-          <span className="text-4xl font-extrabold text-teal-700 mt-2">{usersCount || 0}</span>
-          <span className="text-sm text-gray-400 mt-2">Accounts available in the template</span>
+          <span className="text-sm font-medium text-gray-500 uppercase tracking-wide">Auth</span>
+          <span className="text-4xl font-extrabold text-teal-700 mt-2">JWT</span>
+          <span className="text-sm text-gray-400 mt-2">Secure cookie session baseline</span>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
-          <span className="text-sm font-medium text-gray-500 uppercase tracking-wide">Roles</span>
-          <span className="text-4xl font-extrabold text-slate-900 mt-2">{rolesCount || 0}</span>
-          <span className="text-sm text-gray-400 mt-2">Reusable role definitions</span>
+          <span className="text-sm font-medium text-gray-500 uppercase tracking-wide">PBAC</span>
+          <span className="text-4xl font-extrabold text-slate-900 mt-2">JSON</span>
+          <span className="text-sm text-gray-400 mt-2">Policy documents with conditions</span>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
-          <span className="text-sm font-medium text-gray-500 uppercase tracking-wide">Policies</span>
-          <span className="text-4xl font-extrabold text-amber-600 mt-2">{policiesCount || 0}</span>
-          <span className="text-sm text-gray-400 mt-2">Policy documents powering PBAC</span>
+          <span className="text-sm font-medium text-gray-500 uppercase tracking-wide">Conditions</span>
+          <span className="text-4xl font-extrabold text-amber-600 mt-2">Rows</span>
+          <span className="text-sm text-gray-400 mt-2">Owner and organization-unit filters</span>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
-          <span className="text-sm font-medium text-gray-500 uppercase tracking-wide">Role Assignments</span>
-          <span className="text-4xl font-extrabold text-indigo-600 mt-2">{assignmentsCount || 0}</span>
-          <span className="text-sm text-gray-400 mt-2">Current user-to-role links</span>
+          <span className="text-sm font-medium text-gray-500 uppercase tracking-wide">Audit</span>
+          <span className="text-4xl font-extrabold text-indigo-600 mt-2">Logs</span>
+          <span className="text-sm text-gray-400 mt-2">Restricted to audit-capable roles</span>
         </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.3fr_0.9fr]">
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-100">
-            <h2 className="text-lg font-bold text-gray-900">Recent Audit Activity</h2>
-            <p className="text-sm text-gray-500 mt-1">A quick check that login, admin, and authorization events are being captured.</p>
+            <h2 className="text-lg font-bold text-gray-900">What to try next</h2>
+            <p className="text-sm text-gray-500 mt-1">Use the seeded roles to verify access boundaries without exposing global admin data on the dashboard.</p>
           </div>
-          <div className="divide-y divide-gray-100">
-            {(recentAuditLogs || []).map((log) => (
-              <div key={log.audit_log_id} className="px-6 py-4 flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-medium text-gray-900">{log.action}</p>
-                  <p className="text-sm text-gray-500">{log.actor_email || "System event"} on {log.resource_type}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-medium text-gray-700">{log.status}</p>
-                  <p className="text-xs text-gray-500">{new Date(log.timestamp).toLocaleString()}</p>
-                </div>
-              </div>
-            ))}
-            {(!recentAuditLogs || recentAuditLogs.length === 0) && (
-              <div className="px-6 py-10 text-sm text-gray-500">No audit events yet.</div>
-            )}
+          <div className="grid gap-3 p-6 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="font-semibold text-slate-900">Conditional Data Demo</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Shows how policy conditions become row filters for CRUD APIs.</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="font-semibold text-slate-900">Permission Management</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Create role policies with simple condition templates or raw JSON.</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="font-semibold text-slate-900">Audit Logs</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Available only to roles with audit permissions.</p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="font-semibold text-slate-900">IAM Model</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Users, groups, organization units, and linked identities are generic.</p>
+            </div>
           </div>
         </div>
 

@@ -13,6 +13,7 @@ Reusable Next.js application template for teams that want a strong starting poin
 - Server-side and API-level permission checks
 - Permission management UI for policies, roles, and user assignments
 - Audit log viewer
+- Conditional data access demo showing owner and organization-unit row filtering
 - Example seed data with neutral role and policy names
 
 ## What was removed
@@ -87,6 +88,18 @@ The base schema uses generic identity and access-management tables:
 - `groups` and `group_memberships` are included as common IAM primitives, even though the first admin UI focuses on role and policy assignments.
 - `identity_providers` and `user_identities` prepare the template for local password auth, OIDC, SAML, or OAuth account linking.
 - `auth_sessions` is available for applications that want server-side session tracking or revocation in addition to the current JWT cookie flow.
+- `example_records` demonstrates conditional PBAC filtering for user-owned and organization-unit-scoped data.
+
+## Conditional PBAC example
+
+Open `/examples` after seeding the database to verify scoped data access:
+
+- `admin@example.com` can see all example records through the platform admin wildcard policy.
+- `access.manager@example.com` can read and update example records in the same organization unit, but cannot delete them.
+- `auditor@example.com` can read same-organization example records and audit logs, but cannot change records.
+- `member@example.com` can create, read, update, and delete only records where `resource:owner_id` equals `${request:user.id}`.
+
+For scoped data features, route handlers must apply the condition as a query filter before returning rows. Do not rely on hiding rows in the UI.
 
 ## Login troubleshooting
 
@@ -100,6 +113,7 @@ The base schema uses generic identity and access-management tables:
 - Define the required action and resource on the page, route, or helper.
 - Update [lib/auth/permissions.ts](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/lib/auth/permissions.ts).
 - Update [supabase/seed.sql](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/supabase/seed.sql).
+- If a policy uses `Condition`, enforce that condition in the API/database query, not only in the page component.
 - Add audit logging where the action is security-relevant or admin-relevant.
 
 ## Template notes
