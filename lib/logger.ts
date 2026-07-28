@@ -1,11 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
+import { getSupabaseServiceRoleKey } from "@/utils/supabase/service-role";
 
 // Ensure we have access to Supabase env variables
 const getLoggerSupabase = () => {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-  return createClient(supabaseUrl, supabaseServiceKey);
+  return createClient(supabaseUrl, getSupabaseServiceRoleKey());
 };
 
 export type AuditSeverity = 'info' | 'warning' | 'critical';

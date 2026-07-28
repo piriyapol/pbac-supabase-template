@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifyToken } from './jwt';
 import { checkPermissions } from './pbacEngine';
-import { createClient } from '@supabase/supabase-js';
 import { fetchUserPolicies } from './fetchPolicies';
+import { createSupabaseServiceClient } from '@/utils/supabase/service-role';
 
 /**
  * A Higher-Order Function to protect API Route Handlers.
@@ -43,10 +43,7 @@ export function withAuth(
 
       // 3. PBAC Check
       if (requiredAction && requiredResource) {
-        const supabase = createClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL!,
-          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-        );
+        const supabase = createSupabaseServiceClient();
         const policies = await fetchUserPolicies(userId, supabase);
 
         const isAllowed = checkPermissions(policies, requiredAction, requiredResource);

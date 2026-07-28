@@ -5,13 +5,14 @@ Reusable Next.js application template for teams that want a strong starting poin
 - Authentication with secure cookies
 - PBAC authorization with policy, role, and user assignment management
 - Audit logging for security and admin activity
-- Supabase-backed admin APIs and seed data
+- Supabase-backed admin APIs, hardened database grants, and seed data
 
 ## What stays in the template
 
 - Login flow and JWT verification
 - Server-side and API-level permission checks
-- Permission management UI for policies, roles, user assignments, and admin user operations
+- Server-only Supabase service-role access for protected reads/writes
+- Identity & Access UI for identities, role catalogs, policy rules, and direct entitlements
 - Admin user support tools for creating users, editing IAM profile fields, changing account status, deactivating accounts, and generating temporary reset passwords
 - User self-service page for profile updates, password change, account health, and access visibility
 - Audit log viewer
@@ -112,6 +113,7 @@ Open `/settings/authorization` as an access manager or platform admin to use the
 - If login returns `Invalid credentials`, confirm the seed ran against the same Supabase project in `NEXT_PUBLIC_SUPABASE_URL`.
 - If the server logs `Invalid API key`, replace `SUPABASE_SERVICE_ROLE_KEY` with the service role key from the same Supabase project as `NEXT_PUBLIC_SUPABASE_URL`.
 - If audit logging fails but regular reads work, the anon key is probably correct and the service role key is probably wrong.
+- If protected API routes fail with a server configuration error, confirm `SUPABASE_SERVICE_ROLE_KEY` is set. The enterprise template intentionally does not fall back to anon DB access.
 - Replace the placeholder `JWT_SECRET` before relying on persistent sessions.
 
 ## When adding features

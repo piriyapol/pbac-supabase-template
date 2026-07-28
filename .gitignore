@@ -30,6 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# allow env example files
+!.env.example
+
 # env files (can opt-in for committing if needed)
 .env*
 

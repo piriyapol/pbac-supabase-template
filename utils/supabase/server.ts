@@ -1,10 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 import { headers, cookies } from 'next/headers';
 import { decodeJwt } from 'jose';
+import { getSupabaseServiceRoleKey } from './service-role';
 
 export async function getSupabaseServerClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  const supabaseServiceKey = getSupabaseServiceRoleKey();
 
   let forwardedFor = '';
   let userAgent = '';
@@ -33,7 +34,7 @@ export async function getSupabaseServerClient() {
     // Ignore if cookies aren't available
   }
 
-  return createClient(supabaseUrl, supabaseAnonKey, {
+  return createClient(supabaseUrl, supabaseServiceKey, {
     global: {
       headers: {
         ...(forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}),

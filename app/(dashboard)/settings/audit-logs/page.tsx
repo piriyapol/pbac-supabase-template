@@ -1,6 +1,6 @@
 import { requirePermission } from '@/lib/auth/server-auth';
 import { AuditLogsClient } from './AuditLogsClient';
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseServiceClient } from '@/utils/supabase/service-role';
 
 export default async function AuditLogsPage(props: {
   searchParams: Promise<{ [key: string]: string | undefined }>;
@@ -13,9 +13,7 @@ export default async function AuditLogsPage(props: {
   const search = searchParams.search || '';
   const severity = searchParams.severity || 'all';
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+  const supabase = createSupabaseServiceClient();
 
   let query = supabase.from('audit_logs').select('*');
 

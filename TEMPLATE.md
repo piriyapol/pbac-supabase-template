@@ -11,6 +11,7 @@ Every time when we implement new functions or update the existing functions, ple
 - Authentication and session handling
 - Generic IAM user profiles, organization units, groups, identity providers, and optional session records
 - PBAC policy evaluation
+- Server-only Supabase service-role access for protected app data
 - Role and policy administration
 - User-role and user-policy assignment
 - Audit logging and review
@@ -73,3 +74,4 @@ Every time when we implement new functions or update the existing functions, ple
 - Avoid hiding authorization failures only in UI state. The API must still enforce permissions and row conditions.
 - Reuse the shared capability hook/gate for client UI so pages with many buttons do not make repeated permission requests.
 - Keep denied function messages plain-language for non-technical admins, use a red alert tone, and always include the exact required action/resource needed for support and debugging.
+- Keep direct Supabase table access closed to `anon` and `authenticated` unless the consuming app intentionally designs RLS-backed browser queries.

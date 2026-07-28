@@ -2,9 +2,9 @@ import { cookies } from "next/headers";
 import { verifyToken } from "./jwt";
 import { checkPermissions } from "./pbacEngine";
 import { redirect } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
 import { fetchUserPolicies } from "./fetchPolicies";
 import { logAuditEvent } from "@/lib/logger";
+import { createSupabaseServiceClient } from "@/utils/supabase/service-role";
 
 type RequiredPermission = {
   action: string;
@@ -40,10 +40,7 @@ export async function requireAnyPermission(requiredPermissions: RequiredPermissi
 
     const userId = payload.sub;
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    const supabase = createSupabaseServiceClient();
 
     const policies = await fetchUserPolicies(userId, supabase);
 
