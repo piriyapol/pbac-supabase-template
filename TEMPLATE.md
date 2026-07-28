@@ -19,7 +19,7 @@ Every time when we implement new functions or update the existing functions, ple
 ## Change checklist
 
 - Add or update the required permission on the page, server action, route handler, or helper function.
-- Add or update feature-level and function-level UI visibility. Hide menus/buttons when the user has no related permission, and show a no-authorization panel with the required action/resource when a restricted function shares a page with allowed functions.
+- Add or update feature-level and function-level UI visibility. Hide menus/buttons when the user has no related permission, and use the reusable no-authorization alert so restricted function areas automatically show the required action/resource and contact-admin guidance.
 - Add the action and resource examples in [lib/auth/permissions.ts](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/lib/auth/permissions.ts).
 - Update example policies in [supabase/seed.sql](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/supabase/seed.sql).
 - When a policy has a `Condition`, apply the matching row filter in the API/database query before returning data.
@@ -70,4 +70,4 @@ Every time when we implement new functions or update the existing functions, ple
 - For large production datasets, move list filtering and pagination into API query parameters instead of fetching every row into the browser.
 - Avoid hiding authorization failures only in UI state. The API must still enforce permissions and row conditions.
 - Reuse the shared capability hook/gate for client UI so pages with many buttons do not make repeated permission requests.
-- Keep denied function messages plain-language for non-technical admins, but always include the exact action/resource needed for support and debugging.
+- Keep denied function messages plain-language for non-technical admins, use a red alert tone, and always include the exact required action/resource needed for support and debugging.

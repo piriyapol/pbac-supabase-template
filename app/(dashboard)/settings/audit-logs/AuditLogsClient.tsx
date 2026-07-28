@@ -3,6 +3,7 @@
 import { Fragment, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search, ChevronDown, ChevronUp, FileJson, FileSpreadsheet } from 'lucide-react';
+import { PermissionGate } from '@/components/auth/PermissionGate';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer,
   PieChart, Pie, Cell
@@ -205,22 +206,24 @@ export function AuditLogsClient({ initialLogs, currentRange, currentSearch, curr
           </select>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button 
-            onClick={handleExportJSON}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium transition-colors border border-indigo-200 whitespace-nowrap"
-          >
-            <FileJson className="h-4 w-4" />
-            OCSF JSON
-          </button>
-          <button 
-            onClick={handleExportCSV}
-            className="flex items-center gap-2 px-4 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-medium transition-colors border border-green-200 whitespace-nowrap"
-          >
-            <FileSpreadsheet className="h-4 w-4" />
-            CSV
-          </button>
-        </div>
+        <PermissionGate action="audit:Export" resource="arn:pbac-template:audit:exports">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleExportJSON}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium transition-colors border border-indigo-200 whitespace-nowrap"
+            >
+              <FileJson className="h-4 w-4" />
+              OCSF JSON
+            </button>
+            <button
+              onClick={handleExportCSV}
+              className="flex items-center gap-2 px-4 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-medium transition-colors border border-green-200 whitespace-nowrap"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              CSV
+            </button>
+          </div>
+        </PermissionGate>
       </div>
 
       {/* Analytics Charts */}

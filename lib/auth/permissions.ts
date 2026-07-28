@@ -2,7 +2,6 @@ export const AVAILABLE_MODULES = [
   "auth",
   "users",
   "audit",
-  "settings",
   "example-records",
   "dashboard",
   "*"
@@ -14,7 +13,6 @@ export const AVAILABLE_ACTIONS = [
   "auth:Read", "auth:Write", "auth:Delete",
   "users:Read", "users:Write", "users:Delete",
   "audit:Read", "audit:Export",
-  "settings:Read", "settings:Write",
   "example-records:Read", "example-records:Write", "example-records:Delete"
 ];
 
@@ -37,10 +35,6 @@ export const AVAILABLE_RESOURCES = [
   "arn:pbac-template:audit:logs",
   "arn:pbac-template:audit:exports",
   
-  // Settings
-  "arn:pbac-template:settings:*",
-  "arn:pbac-template:settings:authorization",
-
   // Example data module
   "arn:pbac-template:example-records:*",
   "arn:pbac-template:example-records:list",
