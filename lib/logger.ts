@@ -10,7 +10,7 @@ const getLoggerSupabase = () => {
 
 export type AuditSeverity = 'info' | 'warning' | 'critical';
 export type AuditStatus = 'success' | 'failure';
-export type AuditAction = 'LOGIN' | 'LOGOUT' | 'EXPORT' | 'VIEW' | 'CREATE' | 'UPDATE' | 'DELETE' | 'FAILED_LOGIN' | 'UNAUTHORIZED_ACCESS';
+export type AuditAction = 'LOGIN' | 'LOGOUT' | 'EXPORT' | 'VIEW' | 'CREATE' | 'UPDATE' | 'DELETE' | 'FAILED_LOGIN' | 'UNAUTHORIZED_ACCESS' | 'ENABLE_MFA' | 'DISABLE_MFA' | 'FAILED_MFA' | 'REGISTER_PASSKEY' | 'DELETE_PASSKEY';
 
 export interface AuditLogOptions {
   actorId?: string | null;

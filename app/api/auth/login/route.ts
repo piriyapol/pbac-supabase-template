@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     // Query user by email
     const { data: user, error } = await supabase
       .from('users')
-      .select('user_id, email, password_hash, status, locked_until, failed_login_attempts')
+      .select('user_id, email, password_hash, status, locked_until, failed_login_attempts, mfa_enabled')
       .eq('email', email)
       .single();
 
@@ -76,6 +76,26 @@ export async function POST(request: Request) {
         metadata: { reason: 'Invalid password' }
       });
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+    }
+
+    if (user.mfa_enabled) {
+      const mfaToken = await signToken({ sub: user.user_id, email: user.email, mfa: true }, '5m');
+      
+      const response = NextResponse.json({
+        requires_mfa: true,
+      });
+
+      response.cookies.set({
+        name: 'pbac_template_mfa_token',
+        value: mfaToken,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 5 * 60 // 5 minutes
+      });
+      
+      return response;
     }
 
     const provisionalToken = await signToken({ sub: user.user_id, email: user.email });
