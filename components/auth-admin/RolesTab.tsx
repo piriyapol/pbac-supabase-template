@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Plus, Edit, Trash2, Shield } from "lucide-react";
@@ -9,6 +9,9 @@ export function RolesTab() {
   const [roles, setRoles] = useState<any[]>([]);
   const [policies, setPolicies] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
@@ -36,6 +39,20 @@ export function RolesTab() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  const filteredRoles = useMemo(() => {
+    const normalized = query.toLowerCase();
+    return roles.filter((role) =>
+      [role.role_name, role.description]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(normalized)) ||
+      (role.role_policies || []).some((row: any) => row.policies?.policy_name?.toLowerCase().includes(normalized))
+    );
+  }, [query, roles]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [pageSize, query]);
 
   // --- Role CRUD ---
   const handleOpenModal = (role?: any) => {
@@ -120,34 +137,73 @@ export function RolesTab() {
 
   if (loading) return <div className="py-12 flex justify-center"><Loader2 className="animate-spin text-gray-400" size={32} /></div>;
 
+  const totalPages = Math.max(1, Math.ceil(filteredRoles.length / pageSize));
+  const paginatedRoles = filteredRoles.slice((page - 1) * pageSize, page * pageSize);
+
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center mb-6">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 rounded-[1.5rem] border border-stone-200 bg-[#FBFAF6] p-5 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Roles</h2>
-          <p className="text-sm text-gray-500">Manage user roles and assign policies</p>
+          <h2 className="text-xl font-black text-stone-950">Roles</h2>
+          <p className="text-sm text-stone-500">Reusable bundles of policy documents. Search by role or attached policy.</p>
         </div>
-        <Button onClick={() => handleOpenModal()} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-          <Plus size={16} className="mr-2" /> Create Role
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input placeholder="Search roles or policies..." value={query} onChange={(event) => setQuery(event.target.value)} />
+          <select className="h-10 rounded-md border border-stone-200 px-3 text-sm" value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))}>
+            <option value={10}>10 rows</option>
+            <option value={25}>25 rows</option>
+            <option value={50}>50 rows</option>
+          </select>
+          <Button onClick={() => handleOpenModal()} className="bg-stone-950 text-white hover:bg-stone-800">
+            <Plus size={16} className="mr-2" /> Create Role
+          </Button>
+        </div>
       </div>
 
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-gray-50 border-b border-gray-200 text-gray-700">
+      <div className="overflow-x-auto rounded-[1.5rem] border border-stone-200 bg-white shadow-sm">
+        <table className="min-w-[900px] w-full text-sm text-left">
+          <thead className="border-b border-stone-200 bg-[#F8F5EC] text-stone-700">
             <tr>
-              <th className="px-6 py-3 font-medium">Role Name</th>
-              <th className="px-6 py-3 font-medium">Description</th>
-              <th className="px-6 py-3 font-medium text-right">Actions</th>
+              <th className="px-6 py-4 font-bold">Role</th>
+              <th className="px-6 py-4 font-bold">Attached Policies</th>
+              <th className="px-6 py-4 font-bold">Permission Shape</th>
+              <th className="px-6 py-4 font-bold text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
-            {roles.map(r => (
-              <tr key={r.role_id} className="hover:bg-gray-50/50">
-                <td className="px-6 py-4 font-medium text-gray-900">{r.role_name}</td>
-                <td className="px-6 py-4 text-gray-500">{r.description || "-"}</td>
-                <td className="px-6 py-4 text-right space-x-2">
-                  <Button variant="ghost" size="sm" className="text-indigo-600 hover:bg-indigo-50" onClick={() => handleManagePolicies(r)}>
+          <tbody className="divide-y divide-stone-100">
+            {paginatedRoles.map(r => {
+              const rolePolicies = r.role_policies || [];
+              const statements = rolePolicies.flatMap((row: any) => row.policies?.document?.Statement || []);
+              const hasWildcard = statements.some((statement: any) => statement.Action?.includes?.("*") || statement.Action === "*");
+              const hasConditions = statements.some((statement: any) => Boolean(statement.Condition));
+
+              return (
+              <tr key={r.role_id} className="hover:bg-[#FBFAF6]">
+                <td className="px-6 py-5">
+                  <div className="font-black text-stone-950">{r.role_name}</div>
+                  <div className="mt-1 max-w-md text-sm text-stone-500">{r.description || "-"}</div>
+                </td>
+                <td className="px-6 py-5">
+                  <div className="flex flex-wrap gap-2">
+                    {rolePolicies.slice(0, 4).map((row: any) => (
+                      <span key={row.policies?.policy_name} className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700">{row.policies?.policy_name}</span>
+                    ))}
+                    {rolePolicies.length > 4 && <span className="rounded-full bg-stone-950 px-2.5 py-1 text-xs font-semibold text-white">+{rolePolicies.length - 4}</span>}
+                    {rolePolicies.length === 0 && <span className="text-xs text-stone-400">No policies</span>}
+                  </div>
+                </td>
+                <td className="px-6 py-5">
+                  <div className="flex flex-wrap gap-2">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${hasWildcard ? "bg-red-50 text-red-700 ring-1 ring-red-100" : "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100"}`}>
+                      {hasWildcard ? "Wildcard" : "Scoped actions"}
+                    </span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${hasConditions ? "bg-amber-100 text-amber-950" : "bg-stone-100 text-stone-600"}`}>
+                      {hasConditions ? "Has conditions" : "No conditions"}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-6 py-5 text-right space-x-2">
+                  <Button variant="ghost" size="sm" className="text-stone-800 hover:bg-stone-100" onClick={() => handleManagePolicies(r)}>
                     <Shield size={14} className="mr-1" /> Policies
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => handleOpenModal(r)}>
@@ -158,12 +214,21 @@ export function RolesTab() {
                   </Button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
             {roles.length === 0 && (
-              <tr><td colSpan={3} className="px-6 py-8 text-center text-gray-500">No roles found.</td></tr>
+              <tr><td colSpan={4} className="px-6 py-8 text-center text-gray-500">No roles found.</td></tr>
             )}
           </tbody>
         </table>
+        <div className="flex flex-col gap-3 border-t border-stone-100 bg-[#FBFAF6] px-6 py-4 text-sm text-stone-600 md:flex-row md:items-center md:justify-between">
+          <span>Showing {filteredRoles.length === 0 ? 0 : (page - 1) * pageSize + 1}-{Math.min(page * pageSize, filteredRoles.length)} of {filteredRoles.length} roles</span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
+            <span className="font-mono text-xs">Page {page} / {totalPages}</span>
+            <Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Next</Button>
+          </div>
+        </div>
       </div>
 
       {/* Role Create/Edit Modal */}

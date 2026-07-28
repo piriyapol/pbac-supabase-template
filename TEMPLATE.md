@@ -57,3 +57,11 @@ Every time when we implement new functions or update the existing functions, ple
 - Keep identity data generic. Prefer IAM terms such as `user`, `principal`, `organization_unit`, `group`, and `identity_provider`.
 - Keep permission resources namespaced consistently, for example `arn:pbac-template:users:list`.
 - If a feature does not belong to auth, PBAC, audit, or shared app shell behavior, add it in the consumer project instead of the template baseline.
+
+## Scalable Admin UX
+
+- Long admin lists must include search, filters, page-size control, pagination, and mobile-safe horizontal scrolling.
+- Rows should be summary-first: show status, risk, scope, and attached access before asking admins to open details.
+- Policy and role screens should surface wildcard access and conditional access as visible badges.
+- For large production datasets, move list filtering and pagination into API query parameters instead of fetching every row into the browser.
+- Avoid hiding authorization failures only in UI state. The API must still enforce permissions and row conditions.

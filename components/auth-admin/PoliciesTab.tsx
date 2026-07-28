@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, Edit, Trash2, X, ChevronDown, Check, PlusCircle } from "lucide-react";
 import { AVAILABLE_ACTIONS, AVAILABLE_RESOURCES, AVAILABLE_MODULES, AVAILABLE_CONDITION_KEYS, CONDITION_TEMPLATES } from "@/lib/auth/permissions";
@@ -123,6 +123,11 @@ function MultiSelect({
 export function PoliciesTab() {
   const [policies, setPolicies] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [moduleFilter, setModuleFilter] = useState("all");
+  const [conditionFilter, setConditionFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   
@@ -162,6 +167,42 @@ export function PoliciesTab() {
   useEffect(() => {
     fetchPolicies();
   }, []);
+
+  const policyFacts = (policy: any) => {
+    const statements = policy.document?.Statement || [];
+    const actions = statements.flatMap((statement: any) => Array.isArray(statement.Action) ? statement.Action : [statement.Action]);
+    const resources = statements.flatMap((statement: any) => Array.isArray(statement.Resource) ? statement.Resource : [statement.Resource]);
+    const modules = Array.from(new Set(actions.map((action: string) => action === "*" ? "all" : action.split(":")[0]).filter(Boolean))) as string[];
+    const hasWildcard = actions.includes("*") || resources.includes("*");
+    const hasConditions = statements.some((statement: any) => Boolean(statement.Condition));
+
+    return { statements, actions, resources, modules, hasWildcard, hasConditions };
+  };
+
+  const filteredPolicies = useMemo(() => {
+    const normalized = query.toLowerCase();
+
+    return policies.filter((policy) => {
+      const facts = policyFacts(policy);
+      const searchable = [
+        policy.policy_name,
+        policy.description,
+        ...facts.actions,
+        ...facts.resources,
+        JSON.stringify(policy.document?.Condition || policy.document || ""),
+      ].join(" ").toLowerCase();
+
+      return (
+        searchable.includes(normalized) &&
+        (moduleFilter === "all" || facts.modules.includes(moduleFilter) || facts.resources.some((resource: string) => resource.includes(`:${moduleFilter}:`))) &&
+        (conditionFilter === "all" || (conditionFilter === "conditioned" ? facts.hasConditions : !facts.hasConditions))
+      );
+    });
+  }, [conditionFilter, moduleFilter, policies, query]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [conditionFilter, moduleFilter, pageSize, query]);
 
   const parseDocumentToVisual = (doc: any) => {
     if (doc.Version) setPolicyVersion(doc.Version);
@@ -443,33 +484,73 @@ export function PoliciesTab() {
     return <div className="py-12 flex justify-center"><Loader2 className="animate-spin text-gray-400" size={32} /></div>;
   }
 
+  const totalPages = Math.max(1, Math.ceil(filteredPolicies.length / pageSize));
+  const paginatedPolicies = filteredPolicies.slice((page - 1) * pageSize, page * pageSize);
+
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center mb-6">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 rounded-[1.5rem] border border-stone-200 bg-[#FBFAF6] p-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Policies</h2>
-          <p className="text-sm text-gray-500">Define PBAC rule documents</p>
+          <h2 className="text-xl font-black text-stone-950">Policies</h2>
+          <p className="text-sm text-stone-500">Search by name, action, resource, or condition. Keep wildcard policies easy to spot.</p>
         </div>
-        <Button onClick={() => handleOpenModal()} className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">
-          <Plus size={16} className="mr-2" /> Create Policy
-        </Button>
+        <div className="grid gap-2 md:grid-cols-[1fr_auto_auto_auto_auto]">
+          <input className="h-10 rounded-xl border border-stone-200 px-3 text-sm" placeholder="Search policies, actions, resources..." value={query} onChange={(event) => setQuery(event.target.value)} />
+          <select className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-sm" value={moduleFilter} onChange={(event) => setModuleFilter(event.target.value)}>
+            <option value="all">All modules</option>
+            {AVAILABLE_MODULES.filter((module) => module !== "*").map((module) => <option key={module} value={module}>{module}</option>)}
+          </select>
+          <select className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-sm" value={conditionFilter} onChange={(event) => setConditionFilter(event.target.value)}>
+            <option value="all">All conditions</option>
+            <option value="conditioned">Has condition</option>
+            <option value="unconditioned">No condition</option>
+          </select>
+          <select className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-sm" value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))}>
+            <option value={10}>10 rows</option>
+            <option value={25}>25 rows</option>
+            <option value={50}>50 rows</option>
+          </select>
+          <Button onClick={() => handleOpenModal()} className="bg-stone-950 text-white shadow-sm hover:bg-stone-800">
+            <Plus size={16} className="mr-2" /> Create Policy
+          </Button>
+        </div>
       </div>
 
-      <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-gray-50 border-b border-gray-200 text-gray-700">
+      <div className="overflow-x-auto rounded-[1.5rem] border border-stone-200 bg-white shadow-sm">
+        <table className="min-w-[920px] w-full text-sm text-left">
+          <thead className="border-b border-stone-200 bg-[#F8F5EC] text-stone-700">
             <tr>
-              <th className="px-6 py-3 font-medium">Policy Name</th>
-              <th className="px-6 py-3 font-medium">Description</th>
-              <th className="px-6 py-3 font-medium text-right">Actions</th>
+              <th className="px-6 py-4 font-bold">Policy</th>
+              <th className="px-6 py-4 font-bold">Modules</th>
+              <th className="px-6 py-4 font-bold">Shape</th>
+              <th className="px-6 py-4 font-bold text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 bg-white">
-            {policies.map(p => (
-              <tr key={p.policy_id} className="hover:bg-gray-50/50 transition-colors">
-                <td className="px-6 py-4 font-medium text-gray-900">{p.policy_name}</td>
-                <td className="px-6 py-4 text-gray-500">{p.description || "-"}</td>
-                <td className="px-6 py-4 text-right space-x-2">
+          <tbody className="divide-y divide-stone-100 bg-white">
+            {paginatedPolicies.map(p => {
+              const facts = policyFacts(p);
+
+              return (
+              <tr key={p.policy_id} className="hover:bg-[#FBFAF6] transition-colors">
+                <td className="px-6 py-5">
+                  <div className="font-black text-stone-950">{p.policy_name}</div>
+                  <div className="mt-1 max-w-xl text-sm text-stone-500">{p.description || "-"}</div>
+                </td>
+                <td className="px-6 py-5">
+                  <div className="flex flex-wrap gap-2">
+                    {facts.modules.slice(0, 5).map((module) => (
+                      <span key={module} className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700">{module}</span>
+                    ))}
+                  </div>
+                </td>
+                <td className="px-6 py-5">
+                  <div className="flex flex-wrap gap-2">
+                    <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700">{facts.statements.length} statements</span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${facts.hasWildcard ? "bg-red-50 text-red-700 ring-1 ring-red-100" : "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100"}`}>{facts.hasWildcard ? "Wildcard" : "Scoped"}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${facts.hasConditions ? "bg-amber-100 text-amber-950" : "bg-stone-100 text-stone-600"}`}>{facts.hasConditions ? "Conditional" : "Unconditional"}</span>
+                  </div>
+                </td>
+                <td className="px-6 py-5 text-right space-x-2">
                   <Button variant="ghost" size="sm" onClick={() => handleOpenModal(p)}>
                     <Edit size={14} className="mr-1" /> Edit
                   </Button>
@@ -478,14 +559,23 @@ export function PoliciesTab() {
                   </Button>
                 </td>
               </tr>
-            ))}
-            {policies.length === 0 && (
+              );
+            })}
+            {filteredPolicies.length === 0 && (
               <tr>
-                <td colSpan={3} className="px-6 py-12 text-center text-gray-500 bg-white">No policies found.</td>
+                <td colSpan={4} className="px-6 py-12 text-center text-gray-500 bg-white">No policies match the current filters.</td>
               </tr>
             )}
           </tbody>
         </table>
+        <div className="flex flex-col gap-3 border-t border-stone-100 bg-[#FBFAF6] px-6 py-4 text-sm text-stone-600 md:flex-row md:items-center md:justify-between">
+          <span>Showing {filteredPolicies.length === 0 ? 0 : (page - 1) * pageSize + 1}-{Math.min(page * pageSize, filteredPolicies.length)} of {filteredPolicies.length} policies</span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
+            <span className="font-mono text-xs">Page {page} / {totalPages}</span>
+            <Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Next</Button>
+          </div>
+        </div>
       </div>
 
       {isModalOpen && (

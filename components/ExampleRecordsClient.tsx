@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Plus, Trash2 } from "lucide-react";
@@ -32,6 +32,11 @@ export function ExampleRecordsClient() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [capabilityFilter, setCapabilityFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -59,6 +64,26 @@ export function ExampleRecordsClient() {
   useEffect(() => {
     fetchRecords();
   }, []);
+
+  const filteredRecords = useMemo(() => {
+    const normalized = query.toLowerCase();
+    return records.filter((record) =>
+      (statusFilter === "all" || record.status === statusFilter) &&
+      (
+        capabilityFilter === "all" ||
+        (capabilityFilter === "editable" && record.capabilities.canUpdate) ||
+        (capabilityFilter === "deletable" && record.capabilities.canDelete) ||
+        (capabilityFilter === "readonly" && !record.capabilities.canUpdate && !record.capabilities.canDelete)
+      ) &&
+      [record.title, record.description, record.owner_id, record.organization_unit_id]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(normalized))
+    );
+  }, [capabilityFilter, query, records, statusFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [capabilityFilter, pageSize, query, statusFilter]);
 
   const createRecord = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -119,6 +144,9 @@ export function ExampleRecordsClient() {
 
     await fetchRecords();
   };
+
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+  const paginatedRecords = filteredRecords.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <div className="space-y-6">
@@ -199,23 +227,44 @@ export function ExampleRecordsClient() {
           </Button>
         </form>
 
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm">
           {loading ? (
             <div className="flex h-72 items-center justify-center">
               <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
             </div>
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
-                <tr>
-                  <th className="px-5 py-3 font-semibold">Record</th>
-                  <th className="px-5 py-3 font-semibold">Status</th>
-                  <th className="px-5 py-3 font-semibold">Owner</th>
-                  <th className="px-5 py-3 text-right font-semibold">CRUD</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {records.map((record) => (
+            <>
+              <div className="grid gap-2 border-b border-slate-100 bg-slate-50 p-4 lg:grid-cols-[1fr_auto_auto_auto]">
+                <Input placeholder="Search visible records..." value={query} onChange={(event) => setQuery(event.target.value)} />
+                <select className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                  <option value="all">All statuses</option>
+                  <option value="draft">Draft</option>
+                  <option value="active">Active</option>
+                  <option value="archived">Archived</option>
+                </select>
+                <select className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={capabilityFilter} onChange={(event) => setCapabilityFilter(event.target.value)}>
+                  <option value="all">All capabilities</option>
+                  <option value="editable">Can edit</option>
+                  <option value="deletable">Can delete</option>
+                  <option value="readonly">Read only</option>
+                </select>
+                <select className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))}>
+                  <option value={10}>10 rows</option>
+                  <option value={25}>25 rows</option>
+                  <option value={50}>50 rows</option>
+                </select>
+              </div>
+              <table className="min-w-[760px] w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">Record</th>
+                    <th className="px-5 py-3 font-semibold">Status</th>
+                    <th className="px-5 py-3 font-semibold">Owner</th>
+                    <th className="px-5 py-3 text-right font-semibold">CRUD</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                {paginatedRecords.map((record) => (
                   <tr key={record.example_record_id} className="hover:bg-slate-50">
                     <td className="px-5 py-4">
                       <div className="font-semibold text-slate-950">{record.title}</div>
@@ -246,13 +295,22 @@ export function ExampleRecordsClient() {
                     </td>
                   </tr>
                 ))}
-                {records.length === 0 && (
+                {filteredRecords.length === 0 && (
                   <tr>
                     <td colSpan={4} className="px-5 py-16 text-center text-slate-500">No records are visible under your current policy conditions.</td>
                   </tr>
                 )}
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+              <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4 text-sm text-slate-600 md:flex-row md:items-center md:justify-between">
+                <span>Showing {filteredRecords.length === 0 ? 0 : (page - 1) * pageSize + 1}-{Math.min(page * pageSize, filteredRecords.length)} of {filteredRecords.length} records</span>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
+                  <span className="font-mono text-xs">Page {page} / {totalPages}</span>
+                  <Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Next</Button>
+                </div>
+              </div>
+            </>
           )}
         </div>
       </section>

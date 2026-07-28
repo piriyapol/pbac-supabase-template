@@ -423,8 +423,8 @@ export function UsersAuthTab() {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-[1.5rem] border border-stone-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
+      <div className="overflow-x-auto rounded-[1.5rem] border border-stone-200 bg-white shadow-sm">
+        <table className="min-w-[1180px] w-full text-left text-sm">
           <thead className="border-b border-stone-200 bg-[#F8F5EC] text-stone-700">
             <tr>
               <th className="px-6 py-4 font-bold">User</th>
