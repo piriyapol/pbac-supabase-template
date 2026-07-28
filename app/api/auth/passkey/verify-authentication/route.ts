@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { getSupabaseServerClient } from '@/utils/supabase/server';
 import { verifyPasskeyAuthentication } from '@/lib/auth/passkey';
 import { logAuditEvent } from '@/lib/logger';
@@ -8,47 +9,52 @@ import { signToken } from '@/lib/auth/jwt';
 export async function POST(request: Request) {
   try {
     const supabase = await getSupabaseServerClient();
-    const { email, response: authResponse } = await request.json();
+    const { response: authResponse } = await request.json();
 
-    if (!email || !authResponse) {
-      return NextResponse.json({ error: 'Email and response are required' }, { status: 400 });
+    if (!authResponse) {
+      return NextResponse.json({ error: 'Auth response is required' }, { status: 400 });
     }
 
-    const { data: user, error: userError } = await supabase
-      .from('users')
-      .select('user_id, email, status')
-      .eq('email', email)
-      .single();
+    // Get challenge from cookie
+    const cookieStore = await cookies();
+    const challengeId = cookieStore.get('pbac_passkey_challenge_id')?.value;
 
-    if (userError || !user || user.status !== 'active') {
-      return NextResponse.json({ error: 'Invalid user or account disabled' }, { status: 401 });
-    }
-
-    // Get challenge
-    const { data: challengeObj } = await supabase
-      .from('passkey_challenges')
-      .select('*')
-      .eq('user_id', user.user_id)
-      .gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .single();
-
-    if (!challengeObj) {
+    if (!challengeId) {
       return NextResponse.json({ error: 'Authentication session expired or not found' }, { status: 400 });
     }
 
-    // Get credential
+    const { data: challengeObj } = await supabase
+      .from('passkey_challenges')
+      .select('*')
+      .eq('challenge_id', challengeId)
+      .gt('expires_at', new Date().toISOString())
+      .single();
+
+    if (!challengeObj) {
+      return NextResponse.json({ error: 'Authentication session expired or invalid' }, { status: 400 });
+    }
+
+    // Get credential by ID to identify the user
     const credentialId = authResponse.id;
     const { data: credential } = await supabase
       .from('passkey_credentials')
       .select('*')
       .eq('credential_id', credentialId)
-      .eq('user_id', user.user_id)
       .single();
 
     if (!credential) {
-      return NextResponse.json({ error: 'Passkey not found for this user' }, { status: 401 });
+      return NextResponse.json({ error: 'Passkey not recognized' }, { status: 401 });
+    }
+
+    // Fetch user associated with this credential
+    const { data: user, error: userError } = await supabase
+      .from('users')
+      .select('user_id, email, status')
+      .eq('user_id', credential.user_id)
+      .single();
+
+    if (userError || !user || user.status !== 'active') {
+      return NextResponse.json({ error: 'Invalid user or account disabled' }, { status: 401 });
     }
 
     let verification;
@@ -103,7 +109,7 @@ export async function POST(request: Request) {
 
       await logAuditEvent({
         actorId: user.user_id,
-        actorEmail: email,
+        actorEmail: user.email,
         ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip'),
         userAgent: request.headers.get('user-agent'),
         action: 'LOGIN',
@@ -116,6 +122,9 @@ export async function POST(request: Request) {
       const response = NextResponse.json({ 
         user: { id: user.user_id, email: user.email }
       });
+
+      // Clear the challenge cookie
+      response.cookies.delete('pbac_passkey_challenge_id');
 
       // Set standard auth tokens
       response.cookies.set({

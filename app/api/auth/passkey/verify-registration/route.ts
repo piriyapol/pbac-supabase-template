@@ -38,9 +38,9 @@ async function verifyRegistration(request: Request, context: any, user: any) {
       await supabase
         .from('passkey_credentials')
         .insert({
-          credential_id: Buffer.from(credential.id).toString('base64url'),
+          credential_id: credential.id,
           user_id: user.sub,
-          public_key: Buffer.from(credential.publicKey),
+          public_key: '\\x' + Buffer.from(credential.publicKey).toString('hex'),
           webauthn_user_id: user.sub,
           counter: credential.counter,
           device_type: credentialDeviceType,

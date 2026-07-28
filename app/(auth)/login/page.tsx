@@ -79,19 +79,15 @@ export default function LoginPage() {
   }
 
   const handlePasskeyLogin = async () => {
-    if (!email) {
-      setError("Please enter your email to use passkeys");
-      return;
-    }
     setError("");
     setPasskeyLoading(true);
 
     try {
-      // 1. Get options
+      // 1. Get options (no email needed for discoverable credentials)
       const optRes = await fetch("/api/auth/passkey/generate-authentication-options", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({}) // Empty body for open challenge
       });
       const options = await optRes.json();
       
@@ -110,7 +106,7 @@ export default function LoginPage() {
       const verRes = await fetch("/api/auth/passkey/verify-authentication", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, response: authResp }),
+        body: JSON.stringify({ response: authResp }),
       });
       const verData = await verRes.json();
       

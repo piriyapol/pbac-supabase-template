@@ -74,6 +74,10 @@ export async function verifyPasskeyAuthentication(
   expectedChallenge: string,
   credential: any
 ) {
+  let pubKeyHex = credential.public_key;
+  if (pubKeyHex.startsWith('\\x')) pubKeyHex = pubKeyHex.slice(2);
+  const publicKeyBytes = Buffer.from(pubKeyHex, 'hex');
+
   const opts: VerifyAuthenticationResponseOpts = {
     response,
     expectedChallenge,
@@ -81,7 +85,7 @@ export async function verifyPasskeyAuthentication(
     expectedRPID: rpID,
     credential: {
       id: credential.credential_id,
-      publicKey: new Uint8Array(Buffer.from(credential.public_key, 'base64url')),
+      publicKey: new Uint8Array(publicKeyBytes),
       counter: credential.counter,
       transports: credential.transports,
     },
