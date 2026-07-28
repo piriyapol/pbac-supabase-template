@@ -1,0 +1,53 @@
+# Template Maintenance Notes
+
+This repository is intended to stay a reusable PBAC application starter, not a project-specific product.
+
+## Non-negotiable rule
+
+Every time when we implement new functions or update the existing functions, please update the required action and resource tag for permissions all in the function, the `permissions.ts`, and the seed db.
+
+## Core template scope
+
+- Authentication and session handling
+- PBAC policy evaluation
+- Role and policy administration
+- User-role and user-policy assignment
+- Audit logging and review
+
+## Change checklist
+
+- Add or update the required permission on the page, server action, route handler, or helper function.
+- Add the action and resource examples in [lib/auth/permissions.ts](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/lib/auth/permissions.ts).
+- Update example policies in [supabase/seed.sql](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/supabase/seed.sql).
+- If the change affects auditability, add or update audit logging.
+- Keep names generic unless the consuming product intentionally customizes them.
+
+## Adding a new protected feature
+
+1. Create the page or API route.
+2. Add the required permission check with the correct action and resource.
+3. Add the action and resource strings to `permissions.ts`.
+4. Add or update a seeded example policy that grants the new permission.
+5. Log sensitive writes, security events, or admin events to `audit_logs`.
+6. Verify the feature with both an allowed and a denied user.
+
+## Naming convention
+
+- Actions should follow `module:Verb`, for example `users:Read`, `auth:Write`, `audit:Export`.
+- Resources should follow `arn:pbac-template:module[:scope]`, for example `arn:pbac-template:users:list`.
+- Prefer generic module names in the base template. Add product-specific modules only in the consumer app.
+
+## Recommended customization order
+
+1. Rename app title, metadata, and visual branding.
+2. Replace demo users, demo roles, and demo policies.
+3. Add your own modules, actions, and resource ARN patterns.
+4. Add business-domain pages only after their permission model is defined.
+5. Review audit log coverage for auth, admin, and data mutations.
+
+## Guardrails
+
+- Do not introduce domain-specific sample data into the base template.
+- Prefer reusable names like `platform_admin`, `access_manager`, `auditor`, and `member`.
+- Keep permission resources namespaced consistently, for example `arn:pbac-template:users:list`.
+- If a feature does not belong to auth, PBAC, audit, or shared app shell behavior, add it in the consumer project instead of the template baseline.

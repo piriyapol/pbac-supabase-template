@@ -1,0 +1,122 @@
+import { NextResponse } from 'next/server';
+import { getSupabaseServerClient } from '@/utils/supabase/server';
+import { verifyPassword } from '@/lib/auth/password';
+import { signToken } from '@/lib/auth/jwt';
+import { logAuditEvent } from '@/lib/logger';
+
+export async function POST(request: Request) {
+  try {
+    const supabase = await getSupabaseServerClient();
+
+    const { email, password } = await request.json();
+
+    if (!email || !password) {
+      return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
+    }
+
+    // Query user by email
+    const { data: user, error } = await supabase
+      .from('users')
+      .select('user_id, email, password_hash, is_active')
+      .eq('email', email)
+      .single();
+
+    if (error || !user) {
+      await logAuditEvent({
+        actorEmail: email,
+        ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip'),
+        userAgent: request.headers.get('user-agent'),
+        action: 'FAILED_LOGIN',
+        status: 'failure',
+        severity: 'warning',
+        resourceType: 'auth',
+        metadata: { reason: 'User not found' }
+      });
+      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+    }
+
+    if (!user.is_active) {
+      return NextResponse.json({ error: 'Account is inactive' }, { status: 403 });
+    }
+
+    if (!user.password_hash) {
+      return NextResponse.json({ error: 'Password not set for this account' }, { status: 401 });
+    }
+
+    // Verify password using Argon2
+    const isValid = await verifyPassword(user.password_hash, password);
+    if (!isValid) {
+      await logAuditEvent({
+        actorId: user.user_id,
+        actorEmail: email,
+        ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip'),
+        userAgent: request.headers.get('user-agent'),
+        action: 'FAILED_LOGIN',
+        status: 'failure',
+        severity: 'warning',
+        resourceType: 'auth',
+        metadata: { reason: 'Invalid password' }
+      });
+      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+    }
+
+    // Generate JWT
+    const token = await signToken({ sub: user.user_id, email: user.email });
+
+    await logAuditEvent({
+      actorId: user.user_id,
+      actorEmail: email,
+      ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip'),
+      userAgent: request.headers.get('user-agent'),
+      action: 'LOGIN',
+      status: 'success',
+      severity: 'info',
+      resourceType: 'auth'
+    });
+
+    const response = NextResponse.json({ 
+      user: {
+        id: user.user_id,
+        email: user.email
+      }
+    });
+
+    // Set HTTP-only secure cookie for auth
+    response.cookies.set({
+      name: 'pbac_template_token',
+      value: token,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 // 1 day
+    });
+
+    // Set non-HTTP-only cookies for logging context (used by Supabase client in browser)
+    response.cookies.set({
+      name: 'pbac_template_actor_id',
+      value: user.user_id,
+      httpOnly: false,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 // 1 day
+    });
+    
+    response.cookies.set({
+      name: 'pbac_template_actor_email',
+      value: user.email,
+      httpOnly: false,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 // 1 day
+    });
+
+    return response;
+
+  } catch (error) {
+    console.error('Login error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
