@@ -50,8 +50,8 @@ export default async function DashboardPage() {
               <p className="mt-2 text-sm leading-6 text-slate-600">Shows how policy conditions become row filters for CRUD APIs.</p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="font-semibold text-slate-900">Permission Management</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">Create role policies with simple condition templates or raw JSON.</p>
+              <h3 className="font-semibold text-slate-900">Identity & Access</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Manage identities, role catalogs, policy rules, and scoped data conditions.</p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <h3 className="font-semibold text-slate-900">Audit Logs</h3>

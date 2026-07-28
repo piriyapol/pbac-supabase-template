@@ -20,6 +20,7 @@ Every time when we implement new functions or update the existing functions, ple
 
 - Add or update the required permission on the page, server action, route handler, or helper function.
 - Add or update feature-level and function-level UI visibility. Hide menus/buttons when the user has no related permission, and use the reusable no-authorization alert so restricted function areas automatically show the required action/resource and contact-admin guidance.
+- For feature containers with multiple independently protected areas, use an any-of feature guard for navigation/page entry and exact permission gates for each tab, form, and action.
 - Add the action and resource examples in [lib/auth/permissions.ts](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/lib/auth/permissions.ts).
 - Update example policies in [supabase/seed.sql](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/supabase/seed.sql).
 - When a policy has a `Condition`, apply the matching row filter in the API/database query before returning data.

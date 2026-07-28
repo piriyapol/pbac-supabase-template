@@ -1,8 +1,12 @@
 import { AuthorizationSettingsClient } from "@/components/auth-admin/AuthorizationSettingsClient";
-import { requirePermission } from "@/lib/auth/server-auth";
+import { requireAnyPermission } from "@/lib/auth/server-auth";
 
 export default async function AuthorizationSettingsPage() {
-  await requirePermission("auth:Read", "arn:pbac-template:auth:*");
+  await requireAnyPermission([
+    { action: "users:Read", resource: "arn:pbac-template:users:list" },
+    { action: "auth:Read", resource: "arn:pbac-template:auth:roles" },
+    { action: "auth:Read", resource: "arn:pbac-template:auth:policies" },
+  ]);
 
   return <AuthorizationSettingsClient />;
 }

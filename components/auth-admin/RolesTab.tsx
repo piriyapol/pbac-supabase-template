@@ -145,8 +145,8 @@ export function RolesTab() {
     <div className="space-y-5">
       <div className="flex flex-col gap-4 rounded-[1.5rem] border border-stone-200 bg-[#FBFAF6] p-5 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-xl font-black text-stone-950">Roles</h2>
-          <p className="text-sm text-stone-500">Reusable bundles of policy documents. Search by role or attached policy.</p>
+          <h2 className="text-xl font-black text-stone-950">Role Catalog</h2>
+          <p className="text-sm text-stone-500">Reusable access bundles. Search by role, attached policy, or permission shape.</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input placeholder="Search roles or policies..." value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -172,7 +172,7 @@ export function RolesTab() {
           <thead className="border-b border-stone-200 bg-[#F8F5EC] text-stone-700">
             <tr>
               <th className="px-6 py-4 font-bold">Role</th>
-              <th className="px-6 py-4 font-bold">Attached Policies</th>
+              <th className="px-6 py-4 font-bold">Policy Attachments</th>
               <th className="px-6 py-4 font-bold">Permission Shape</th>
               <th className="px-6 py-4 font-bold text-right">Actions</th>
             </tr>
@@ -212,7 +212,7 @@ export function RolesTab() {
                 <td className="px-6 py-5 text-right space-x-2">
                   <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:roles" mode="hide">
                     <Button variant="ghost" size="sm" className="text-stone-800 hover:bg-stone-100" onClick={() => handleManagePolicies(r)}>
-                      <Shield size={14} className="mr-1" /> Policies
+                      <Shield size={14} className="mr-1" /> Attach Policies
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => handleOpenModal(r)}>
                       <Edit size={14} className="mr-1" /> Edit
@@ -273,7 +273,7 @@ export function RolesTab() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg flex flex-col max-h-[80vh]">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-              <h3 className="text-lg font-bold text-gray-900">Manage Policies: {managingPoliciesForRole.role_name}</h3>
+              <h3 className="text-lg font-bold text-gray-900">Policy Attachments: {managingPoliciesForRole.role_name}</h3>
               <button onClick={() => setIsPolicyModalOpen(false)} className="text-gray-400 hover:text-gray-600">✕</button>
             </div>
             <div className="p-6 overflow-y-auto flex-1 space-y-2">
@@ -297,7 +297,7 @@ export function RolesTab() {
               <Button variant="outline" onClick={() => setIsPolicyModalOpen(false)}>Cancel</Button>
               <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:roles" mode="hide">
                 <Button onClick={handleSavePolicies} disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save Policies
+                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save Attachments
                 </Button>
               </PermissionGate>
             </div>

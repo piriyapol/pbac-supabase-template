@@ -105,7 +105,7 @@ For scoped data features, route handlers must apply the condition as a query fil
 
 Open `/account` as any seeded user to review self-service profile settings, roles, groups, organization unit, and a plain-language summary of what that user can access.
 
-Open `/settings/authorization`, then choose `User Access`, as an access manager or platform admin to manage users and support sign-in issues.
+Open `/settings/authorization` as an access manager or platform admin to use the Identity & Access console: identity lifecycle support, role catalog management, policy rules, and direct entitlement review.
 
 ## Login troubleshooting
 

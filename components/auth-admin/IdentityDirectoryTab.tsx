@@ -126,7 +126,7 @@ function scopeClass(scope: string) {
   return "bg-stone-950 text-stone-50";
 }
 
-export function UsersAuthTab() {
+export function IdentityDirectoryTab() {
   const [users, setUsers] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [policies, setPolicies] = useState<any[]>([]);
@@ -369,10 +369,10 @@ export function UsersAuthTab() {
         <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-amber-400/20 blur-3xl" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.26em] text-amber-200">Admin User Management</p>
-            <h2 className="mt-2 text-3xl font-black tracking-tight">User Operations Desk</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.26em] text-amber-200">Identity Directory</p>
+            <h2 className="mt-2 text-3xl font-black tracking-tight">Lifecycle Operations</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-300">
-              Create users, repair sign-in problems, reset passwords, assign access, and see exactly what data each user can reach.
+              Create identities, repair sign-in issues, reset credentials, manage role membership, assign direct entitlements, and verify data visibility.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
@@ -421,7 +421,7 @@ export function UsersAuthTab() {
         <PermissionGate action="users:Write" resource="arn:pbac-template:users:list" mode="hide">
           <Button onClick={openCreateUser} className="bg-stone-950 text-white hover:bg-stone-800">
             <UserPlus className="mr-2 h-4 w-4" />
-            Create User
+            Create Identity
           </Button>
         </PermissionGate>
       </div>
@@ -435,10 +435,10 @@ export function UsersAuthTab() {
           <thead className="border-b border-stone-200 bg-[#F8F5EC] text-stone-700">
             <tr>
               <th className="px-6 py-4 font-bold">User</th>
-              <th className="px-6 py-4 font-bold">Access</th>
+              <th className="px-6 py-4 font-bold">Entitlements</th>
               <th className="px-6 py-4 font-bold">Data Visibility</th>
               <th className="px-6 py-4 font-bold">Support State</th>
-              <th className="px-6 py-4 text-right font-bold">Admin Tools</th>
+              <th className="px-6 py-4 text-right font-bold">Lifecycle Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
@@ -503,8 +503,8 @@ export function UsersAuthTab() {
                       </select>
                     </PermissionGate>
                     <PermissionGate action="auth:Read" resource="arn:pbac-template:auth:user-assignments" mode="hide">
-                      <Button variant="outline" size="sm" onClick={() => handleManageRoles(user)}><UserCog className="mr-1 h-4 w-4" /> Roles</Button>
-                      <Button variant="outline" size="sm" onClick={() => handleManagePolicies(user)}><Shield className="mr-1 h-4 w-4" /> Policies</Button>
+                      <Button variant="outline" size="sm" onClick={() => handleManageRoles(user)}><UserCog className="mr-1 h-4 w-4" /> Role Membership</Button>
+                      <Button variant="outline" size="sm" onClick={() => handleManagePolicies(user)}><Shield className="mr-1 h-4 w-4" /> Direct Entitlements</Button>
                     </PermissionGate>
                     <PermissionGate action="users:Delete" resource="arn:pbac-template:users:list" mode="hide">
                       <Button variant="ghost" size="sm" className="text-red-700 hover:bg-red-50" onClick={() => deactivateUser(user)}>
@@ -605,7 +605,7 @@ export function UsersAuthTab() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-[1.75rem] border border-stone-200 bg-[#f8f5ec] shadow-2xl">
             <div className="border-b border-stone-200 bg-white px-6 py-5">
-              <h3 className="text-xl font-black text-stone-950">Assign Roles</h3>
+              <h3 className="text-xl font-black text-stone-950">Role Membership</h3>
               <p className="mt-1 text-sm text-stone-500">{managingForUser.display_name} · {managingForUser.email}</p>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-6">
@@ -622,7 +622,7 @@ export function UsersAuthTab() {
             <div className="flex justify-end gap-2 border-t border-stone-200 bg-white p-5">
               <Button variant="outline" onClick={() => setIsRolesModalOpen(false)}>Cancel</Button>
               <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:user-assignments" mode="hide">
-                <Button onClick={handleSaveRoles} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Roles</Button>
+                <Button onClick={handleSaveRoles} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Membership</Button>
               </PermissionGate>
             </div>
             <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:user-assignments">
@@ -636,8 +636,8 @@ export function UsersAuthTab() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-[1.75rem] bg-white shadow-2xl">
             <div className="border-b border-stone-100 px-6 py-4">
-              <h3 className="text-lg font-black text-stone-950">Direct Policy Overrides</h3>
-              <p className="mt-1 text-sm text-stone-500">{managingForUser.display_name}. Prefer roles unless this is an exception.</p>
+              <h3 className="text-lg font-black text-stone-950">Direct Entitlements</h3>
+              <p className="mt-1 text-sm text-stone-500">{managingForUser.display_name}. Prefer role membership unless this is a documented exception.</p>
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-6">
               {policies.map((policy) => (
@@ -653,7 +653,7 @@ export function UsersAuthTab() {
             <div className="flex justify-end gap-2 border-t border-stone-100 bg-stone-50 p-5">
               <Button variant="outline" onClick={() => setIsPolicyModalOpen(false)}>Cancel</Button>
               <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:user-assignments" mode="hide">
-                <Button onClick={handleSavePolicies} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Overrides</Button>
+                <Button onClick={handleSavePolicies} disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">Save Entitlements</Button>
               </PermissionGate>
             </div>
             <PermissionGate action="auth:Write" resource="arn:pbac-template:auth:user-assignments">

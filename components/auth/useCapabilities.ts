@@ -65,8 +65,12 @@ export function useCapabilities() {
     state.permissions.has(`${action}|${resource}`) ||
     state.permissions.has(`*|*`);
 
+  const canAny = (requiredPermissions: { action: string; resource: string }[]) =>
+    requiredPermissions.some(({ action, resource }) => can(action, resource));
+
   return {
     loading: state.loading,
     can,
+    canAny,
   };
 }

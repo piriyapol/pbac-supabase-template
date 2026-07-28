@@ -492,8 +492,8 @@ export function PoliciesTab() {
     <div className="space-y-5">
       <div className="flex flex-col gap-4 rounded-[1.5rem] border border-stone-200 bg-[#FBFAF6] p-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="text-xl font-black text-stone-950">Policies</h2>
-          <p className="text-sm text-stone-500">Search by name, action, resource, or condition. Keep wildcard policies easy to spot.</p>
+          <h2 className="text-xl font-black text-stone-950">Policy Library</h2>
+          <p className="text-sm text-stone-500">Reusable PBAC rules with actions, resources, and conditions. Keep wildcard policies easy to spot.</p>
         </div>
         <div className="grid gap-2 md:grid-cols-[1fr_auto_auto_auto_auto]">
           <input className="h-10 rounded-xl border border-stone-200 px-3 text-sm" placeholder="Search policies, actions, resources..." value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -527,7 +527,7 @@ export function PoliciesTab() {
         <table className="min-w-[920px] w-full text-sm text-left">
           <thead className="border-b border-stone-200 bg-[#F8F5EC] text-stone-700">
             <tr>
-              <th className="px-6 py-4 font-bold">Policy</th>
+              <th className="px-6 py-4 font-bold">Policy Rule</th>
               <th className="px-6 py-4 font-bold">Modules</th>
               <th className="px-6 py-4 font-bold">Shape</th>
               <th className="px-6 py-4 font-bold text-right">Actions</th>

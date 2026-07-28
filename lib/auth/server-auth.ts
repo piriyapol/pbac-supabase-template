@@ -6,12 +6,25 @@ import { createClient } from "@supabase/supabase-js";
 import { fetchUserPolicies } from "./fetchPolicies";
 import { logAuditEvent } from "@/lib/logger";
 
+type RequiredPermission = {
+  action: string;
+  resource: string;
+};
+
 /**
  * Validates PBAC permissions on the server for Server Components.
  * Throws a redirect to /unauthorized if the user lacks the required permission.
  * Returns the userId if successful.
  */
 export async function requirePermission(action: string, resource: string): Promise<string> {
+  return requireAnyPermission([{ action, resource }]);
+}
+
+/**
+ * Validates that the signed-in user has at least one of the required PBAC permissions.
+ * Use this for feature containers that expose multiple independently-gated functions.
+ */
+export async function requireAnyPermission(requiredPermissions: RequiredPermission[]): Promise<string> {
   const cookieStore = await cookies();
   const token = cookieStore.get('pbac_template_token')?.value;
 
@@ -34,18 +47,21 @@ export async function requirePermission(action: string, resource: string): Promi
 
     const policies = await fetchUserPolicies(userId, supabase);
 
-    const isAllowed = checkPermissions(policies, action, resource);
+    const isAllowed = requiredPermissions.some(({ action, resource }) =>
+      checkPermissions(policies, action, resource)
+    );
     
     if (!isAllowed) {
+      const attemptedPermissions = requiredPermissions.map(({ action, resource }) => `${action} on ${resource}`);
       await logAuditEvent({
         actorId: userId,
         actorEmail: payload.email as string || null,
         action: 'UNAUTHORIZED_ACCESS',
-        resourceType: resource,
+        resourceType: requiredPermissions.map((permission) => permission.resource).join(','),
         severity: 'warning',
         status: 'failure',
         metadata: {
-          attemptedAction: action,
+          attemptedPermissions,
           reason: 'Lacks PBAC permission'
         }
       });
@@ -54,7 +70,7 @@ export async function requirePermission(action: string, resource: string): Promi
 
     return userId;
   } catch (error) {
-    console.error('requirePermission error:', error);
+    console.error('requireAnyPermission error:', error);
     // If it's a Next.js redirect error, we MUST rethrow it or let it bubble up,
     // otherwise the redirect won't work in a try/catch.
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) {
