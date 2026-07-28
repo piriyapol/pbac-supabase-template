@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth/middleware';
 import { getSupabaseServerClient } from '@/utils/supabase/server';
+import { logAuditEvent } from '@/lib/logger';
 
 
 
@@ -22,7 +23,7 @@ async function getRolePolicies(request: Request, context: { params: Promise<{ id
   return NextResponse.json(policyIds);
 }
 
-async function syncRolePolicies(request: Request, context: { params: Promise<{ id: string }> }) {
+async function syncRolePolicies(request: Request, context: { params: Promise<{ id: string }> }, payload: any) {
   const supabase = await getSupabaseServerClient();
   const { id } = await context.params;
   
@@ -62,6 +63,16 @@ async function syncRolePolicies(request: Request, context: { params: Promise<{ i
         return NextResponse.json({ error: insertError.message }, { status: 500 });
       }
     }
+
+    await logAuditEvent({
+      actorId: payload.sub,
+      actorEmail: typeof payload.email === 'string' ? payload.email : null,
+      action: 'UPDATE',
+      severity: 'warning',
+      resourceType: 'role_policies',
+      resourceId: id,
+      metadata: { policyIds: policy_ids },
+    });
 
     return NextResponse.json({ success: true });
   } catch {

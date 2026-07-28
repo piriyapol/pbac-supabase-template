@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth/middleware';
 import { getSupabaseServerClient } from '@/utils/supabase/server';
+import { logAuditEvent } from '@/lib/logger';
 
 
 
-async function updateRole(request: Request, context: { params: Promise<{ id: string }> }) {
+async function updateRole(request: Request, context: { params: Promise<{ id: string }> }, payload: any) {
   const supabase = await getSupabaseServerClient();
   try {
     const { id } = await context.params;
@@ -22,13 +23,23 @@ async function updateRole(request: Request, context: { params: Promise<{ id: str
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    await logAuditEvent({
+      actorId: payload.sub,
+      actorEmail: typeof payload.email === 'string' ? payload.email : null,
+      action: 'UPDATE',
+      severity: 'warning',
+      resourceType: 'roles',
+      resourceId: data.role_id,
+      metadata: { roleName: data.role_name },
+    });
+
     return NextResponse.json(data);
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 }
 
-async function deleteRole(request: Request, context: { params: Promise<{ id: string }> }) {
+async function deleteRole(request: Request, context: { params: Promise<{ id: string }> }, payload: any) {
   void request;
   const supabase = await getSupabaseServerClient();
   const { id } = await context.params;
@@ -41,6 +52,15 @@ async function deleteRole(request: Request, context: { params: Promise<{ id: str
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await logAuditEvent({
+    actorId: payload.sub,
+    actorEmail: typeof payload.email === 'string' ? payload.email : null,
+    action: 'DELETE',
+    severity: 'critical',
+    resourceType: 'roles',
+    resourceId: id,
+  });
 
   return new NextResponse(null, { status: 204 });
 }

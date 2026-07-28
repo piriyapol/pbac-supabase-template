@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth/middleware';
 import { getSupabaseServerClient } from '@/utils/supabase/server';
+import { logAuditEvent } from '@/lib/logger';
 
 
 
@@ -19,7 +20,7 @@ async function getRoles(request: Request) {
   return NextResponse.json(data);
 }
 
-async function createRole(request: Request) {
+async function createRole(request: Request, context: any, payload: any) {
   const supabase = await getSupabaseServerClient();
   try {
     const body = await request.json();
@@ -38,6 +39,16 @@ async function createRole(request: Request) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    await logAuditEvent({
+      actorId: payload.sub,
+      actorEmail: typeof payload.email === 'string' ? payload.email : null,
+      action: 'CREATE',
+      severity: 'warning',
+      resourceType: 'roles',
+      resourceId: data.role_id,
+      metadata: { roleName: data.role_name },
+    });
 
     return NextResponse.json(data, { status: 201 });
   } catch {

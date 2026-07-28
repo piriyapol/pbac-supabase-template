@@ -1,5 +1,6 @@
 import { requirePermission } from '@/lib/auth/server-auth';
 import { AuditLogsClient } from './AuditLogsClient';
+import { applyAuditLogFilters } from '@/lib/audit/auditLogFilters';
 import { createSupabaseServiceClient } from '@/utils/supabase/service-role';
 
 export default async function AuditLogsPage(props: {
@@ -16,30 +17,7 @@ export default async function AuditLogsPage(props: {
   const supabase = createSupabaseServiceClient();
 
   let query = supabase.from('audit_logs').select('*');
-
-  // Time Range Filter
-  if (range !== 'all') {
-    const now = new Date();
-    const pastDate = new Date();
-    if (range === '15m') pastDate.setMinutes(now.getMinutes() - 15);
-    else if (range === '1h') pastDate.setHours(now.getHours() - 1);
-    else if (range === '24h') pastDate.setDate(now.getDate() - 1);
-    else if (range === '7d') pastDate.setDate(now.getDate() - 7);
-    else if (range === '30d') pastDate.setDate(now.getDate() - 30);
-    
-    query = query.gte('timestamp', pastDate.toISOString());
-  }
-
-  // Severity Filter
-  if (severity !== 'all') {
-    query = query.eq('severity', severity);
-  }
-
-  // Search Filter
-  if (search) {
-    const q = `%${search}%`;
-    query = query.or(`actor_email.ilike.${q},action.ilike.${q},resource_type.ilike.${q},resource_id.ilike.${q},metadata->>reason.ilike.${q}`);
-  }
+  query = applyAuditLogFilters(query, { range, search, severity });
 
   // Execute query (limit 1000 for safety, we assume SIEM has limits or pagination later)
   const { data: initialLogs } = await query.order('timestamp', { ascending: false }).limit(1000);

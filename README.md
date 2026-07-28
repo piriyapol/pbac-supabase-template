@@ -18,6 +18,7 @@ Reusable Next.js application template for teams that want a strong starting poin
 - Admin user support tools for creating users, editing IAM profile fields, changing account status, deactivating accounts, and generating temporary reset passwords
 - User self-service page for profile updates, password change, account health, and access visibility
 - Audit log viewer
+- Server-side audit export endpoint with `audit:Export` enforcement and export audit events
 - Conditional data access demo showing owner and organization-unit row filtering
 - Example seed data with neutral role and policy names
 

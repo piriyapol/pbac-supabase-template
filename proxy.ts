@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { verifyToken } from '@/lib/auth/jwt';
 import { decodeJwt } from 'jose';
 
-const protectedPaths = ['/settings', '/api/users', '/api/roles', '/api/policies'];
+const protectedPaths = ['/settings', '/api/users', '/api/roles', '/api/policies', '/api/audit-logs'];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

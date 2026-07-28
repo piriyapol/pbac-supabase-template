@@ -65,59 +65,19 @@ export function AuditLogsClient({ initialLogs, currentRange, currentSearch, curr
     router.push(`?${params.toString()}`);
   };
 
-  const handleExportJSON = () => {
-    // OCSF-like Mapping
-    const ocsfLogs = initialLogs.map(log => ({
-      activity_id: log.audit_log_id,
-      category_name: "Application Activity",
-      class_name: "Entity Management",
-      time: new Date(log.timestamp).getTime(),
-      severity_id: log.severity === 'critical' ? 5 : log.severity === 'warning' ? 3 : 1,
-      severity: log.severity,
-      status: log.status,
-      actor: {
-        user: {
-          uuid: log.actor_id,
-          email_addr: log.actor_email
-        }
-      },
-      action: log.action,
-      unmapped: {
-        resource_type: log.resource_type,
-        resource_id: log.resource_id,
-        old_values: log.old_values,
-        new_values: log.new_values,
-        metadata: log.metadata,
-        ip_address: log.ip_address,
-        user_agent: log.user_agent
-      }
-    }));
-    
-    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(ocsfLogs, null, 2))}`;
-    const link = document.createElement('a');
-    link.href = jsonString;
-    link.download = `audit-logs-ocsf-${new Date().toISOString().split('T')[0]}.json`;
-    link.click();
-  };
+  const handleExport = (format: "json" | "csv") => {
+    const params = new URLSearchParams({
+      format,
+      range: rangeFilter,
+      severity: severityFilter,
+    });
 
-  const handleExportCSV = () => {
-    if (initialLogs.length === 0) return;
-    const headers = ['timestamp', 'actor_email', 'action', 'resource_type', 'resource_id', 'severity', 'status', 'ip_address'];
-    const csvRows = [headers.join(',')];
-    
-    for (const log of initialLogs) {
-      const values = headers.map(header => {
-        const val = log[header] || '';
-        const escaped = ('' + val).replace(/"/g, '""');
-        return `"${escaped}"`;
-      });
-      csvRows.push(values.join(','));
+    if (search) {
+      params.set("search", search);
     }
-    
-    const csvString = `data:text/csv;charset=utf-8,${encodeURIComponent(csvRows.join('\n'))}`;
-    const link = document.createElement('a');
-    link.href = csvString;
-    link.download = `audit-logs-${new Date().toISOString().split('T')[0]}.csv`;
+
+    const link = document.createElement("a");
+    link.href = `/api/audit-logs/export?${params.toString()}`;
     link.click();
   };
 
@@ -209,14 +169,14 @@ export function AuditLogsClient({ initialLogs, currentRange, currentSearch, curr
         <PermissionGate action="audit:Export" resource="arn:pbac-template:audit:exports">
           <div className="flex items-center gap-2">
             <button
-              onClick={handleExportJSON}
+              onClick={() => handleExport("json")}
               className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium transition-colors border border-indigo-200 whitespace-nowrap"
             >
               <FileJson className="h-4 w-4" />
               OCSF JSON
             </button>
             <button
-              onClick={handleExportCSV}
+              onClick={() => handleExport("csv")}
               className="flex items-center gap-2 px-4 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg font-medium transition-colors border border-green-200 whitespace-nowrap"
             >
               <FileSpreadsheet className="h-4 w-4" />

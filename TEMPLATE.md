@@ -28,6 +28,7 @@ Every time when we implement new functions or update the existing functions, ple
 - Update example policies in [supabase/seed.sql](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/supabase/seed.sql).
 - When a policy has a `Condition`, apply the matching row filter in the API/database query before returning data.
 - If the change affects auditability, add or update audit logging.
+- Protected exports must run through an API route, enforce export permission server-side, and write an `EXPORT` audit log with filters and row count.
 - Keep names generic unless the consuming product intentionally customizes them.
 
 ## Adding a new protected feature
@@ -77,3 +78,4 @@ Every time when we implement new functions or update the existing functions, ple
 - Reuse the shared capability hook/gate for client UI so pages with many buttons do not make repeated permission requests.
 - Keep denied function messages plain-language for non-technical admins, use a red alert tone, and always include the exact required action/resource needed for support and debugging.
 - Keep direct Supabase table access closed to `anon` and `authenticated` unless the consuming app intentionally designs RLS-backed browser queries.
+- Audit every IAM mutation: policy changes, role changes, role-policy attachments, user-role assignments, direct user entitlements, credential resets, and session revocations.
