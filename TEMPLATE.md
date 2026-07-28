@@ -29,6 +29,7 @@ Every time when we implement new functions or update the existing functions, ple
 - When a policy has a `Condition`, apply the matching row filter in the API/database query before returning data.
 - If the change affects auditability, add or update audit logging.
 - Protected exports must run through an API route, enforce export permission server-side, and write an `EXPORT` audit log with filters and row count.
+- Prefer smart inputs for repeated user/profile/admin fields. Generic labels can be creatable in-place, standardized values must be select-only, and master data that affects access scope, filtering, reporting, or ownership must open a form backed by a protected API route, permission tags, seed grants, and audit logging.
 - Keep names generic unless the consuming product intentionally customizes them.
 
 ## Adding a new protected feature
@@ -50,6 +51,7 @@ Every time when we implement new functions or update the existing functions, ple
 - Actions should follow `module:Verb`, for example `users:Read`, `auth:Write`, `audit:Export`.
 - Resources should follow `arn:pbac-template:module[:scope]`, for example `arn:pbac-template:users:list`.
 - Self-service session review uses `users:Read` on `arn:pbac-template:users:sessions`; self-service session revoke uses `users:Write` on `arn:pbac-template:users:sessions`.
+- Organization-unit master-data reads use `organization-units:Read` on `arn:pbac-template:organization-units:list`; creation uses `organization-units:Write` on the same resource.
 - Prefer generic module names in the base template. Add product-specific modules only in the consumer app.
 
 ## Recommended customization order
@@ -80,3 +82,5 @@ Every time when we implement new functions or update the existing functions, ple
 - Keep direct Supabase table access closed to `anon` and `authenticated` unless the consuming app intentionally designs RLS-backed browser queries.
 - Audit every IAM mutation: policy changes, role changes, role-policy attachments, user-role assignments, direct user entitlements, credential resets, and session revocations.
 - Do not use browser `alert()` or `confirm()` in admin flows. Use reusable in-app toast and confirmation dialog components so warnings, errors, and destructive actions stay consistent.
+- Do not let access-scoped master data become unmanaged text fields. If admins can create it from a dropdown, the API must still enforce the required permission and write an audit event.
+- Do not allow users to invent timezone, locale, status, or country calling-code values. Keep them sourced from vetted option lists or packages.

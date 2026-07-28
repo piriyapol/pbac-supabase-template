@@ -9,7 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@intl-tel-input/react": "^29.1.2",
     "@supabase/supabase-js": "^2.110.2",
+    "@vvo/tzdb": "^6.198.0",
     "argon2": "^0.44.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

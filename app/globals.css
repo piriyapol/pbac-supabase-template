@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "intl-tel-input/styles";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -126,5 +127,42 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+@layer components {
+  .intl-phone-shell .iti {
+    width: 100%;
+  }
+
+  .intl-phone-shell .iti__tel-input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 0.125rem 0;
+    color: rgb(28 25 23);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .intl-phone-shell .iti__selected-country {
+    border-radius: 0.75rem;
+  }
+
+  .intl-phone-shell .iti__selected-country-primary {
+    padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  }
+
+  .intl-phone-shell .iti__dropdown-content {
+    border-radius: 1rem;
+    border-color: rgb(231 229 228);
+    box-shadow: 0 24px 60px rgb(28 25 23 / 0.14);
+  }
+
+  .intl-phone-shell .iti__search-input {
+    border-radius: 0.75rem;
+    border-color: rgb(231 229 228);
   }
 }

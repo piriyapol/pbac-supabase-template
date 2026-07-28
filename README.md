@@ -16,6 +16,7 @@ Reusable Next.js application template for teams that want a strong starting poin
 - Server-only Supabase service-role access for protected reads/writes
 - Identity & Access UI for identities, role catalogs, policy rules, and direct entitlements
 - Admin user support tools for creating users, editing IAM profile fields, changing account status, deactivating accounts, and generating temporary reset passwords
+- Creatable dropdowns for common IAM metadata, with permission-gated master-data creation for organization units
 - User self-service page for profile updates, password change, account health, and access visibility
 - Audit log viewer
 - Server-side audit export endpoint with `audit:Export` enforcement and export audit events
@@ -97,6 +98,15 @@ The base schema uses generic identity and access-management tables:
 - `password_reset_tokens` stores hashed, expiring reset tokens for account recovery. Local development returns the reset URL for testing; production should send it through your mail provider.
 - `example_records` demonstrates conditional PBAC filtering for user-owned and organization-unit-scoped data.
 
+## Dropdown and master-data fields
+
+- Use dropdowns for repeated metadata instead of free-text fields when values are likely to be reused, filtered, or reported.
+- Generic profile metadata such as job title can use direct custom dropdown values without creating master-data records.
+- Standardized fields such as locale, timezone, status, and country calling code should be select-only so stored values stay valid.
+- Scoped master data such as organization units must use a protected API route, a permission tag, seed policy coverage, and audit logging.
+- The identity admin form allows new organization units only for users with `organization-units:Write` on `arn:pbac-template:organization-units:list`, and opens a confirmation form for name/code before creation.
+- If a new dropdown value affects filtering, row ownership, tenant scope, or reporting integrity, model it as master data rather than a one-off text value.
+
 ## Conditional PBAC example
 
 Open `/examples` after seeding the database to verify scoped data access:
@@ -127,6 +137,7 @@ Open `/settings/authorization` as an access manager or platform admin to use the
 - Define the required action and resource on the page, route, or helper.
 - Update [lib/auth/permissions.ts](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/lib/auth/permissions.ts).
 - Update [supabase/seed.sql](/Users/piriyapolprasankliew/Documents/Developer_Workspaces/etc/pbac-template/supabase/seed.sql).
+- For new creatable dropdowns, decide whether the value is generic metadata or protected master data. Protected master data needs its own route permission and audit log.
 - If a policy uses `Condition`, enforce that condition in the API/database query, not only in the page component.
 - Add audit logging where the action is security-relevant or admin-relevant.
 

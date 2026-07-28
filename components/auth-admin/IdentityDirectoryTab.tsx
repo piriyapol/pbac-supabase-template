@@ -5,6 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AdminToast, type AdminToastState, ConfirmActionDialog } from "@/components/ui/admin-feedback";
 import { PermissionGate } from "@/components/auth/PermissionGate";
+import { useCapabilities } from "@/components/auth/useCapabilities";
+import { CreatableSelect } from "@/components/ui/creatable-select";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
+import { JOB_TITLE_OPTIONS, LOCALE_OPTIONS, TIMEZONE_OPTIONS, type SelectOption } from "@/lib/iam/dropdownOptions";
 import { ChevronDown, Copy, KeyRound, Loader2, Plus, Search, Shield, Trash2, UserCog, UserPlus } from "lucide-react";
 
 type UserForm = {
@@ -128,6 +132,7 @@ function scopeClass(scope: string) {
 }
 
 export function IdentityDirectoryTab() {
+  const { can } = useCapabilities();
   const [users, setUsers] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [policies, setPolicies] = useState<any[]>([]);
@@ -147,6 +152,8 @@ export function IdentityDirectoryTab() {
   const [toast, setToast] = useState<AdminToastState>(null);
   const [userPendingDeactivate, setUserPendingDeactivate] = useState<any>(null);
   const [userPendingPasswordReset, setUserPendingPasswordReset] = useState<any>(null);
+  const [isOrgUnitModalOpen, setIsOrgUnitModalOpen] = useState(false);
+  const [orgUnitForm, setOrgUnitForm] = useState({ organization_unit_name: "", organization_unit_code: "" });
 
   const [isRolesModalOpen, setIsRolesModalOpen] = useState(false);
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
@@ -364,7 +371,52 @@ export function IdentityDirectoryTab() {
     setSaving(false);
   };
 
+  const createGenericOption = (label: string): SelectOption => ({ id: label, label });
+  const openOrganizationUnitForm = (label: string): SelectOption | null => {
+    const code = label
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 50);
+
+    setOrgUnitForm({ organization_unit_name: label, organization_unit_code: code });
+    setIsOrgUnitModalOpen(true);
+    return null;
+  };
+
+  const submitOrganizationUnit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    const res = await fetch("/api/organization-units", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(orgUnitForm),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      setToast({ tone: "error", message: data.error || "Failed to create organization unit" });
+      setSaving(false);
+      return;
+    }
+
+    setOrgUnits((current) =>
+      [...current, data].sort((a, b) => String(a.organization_unit_name).localeCompare(String(b.organization_unit_name)))
+    );
+    setUserForm((current) => ({ ...current, organization_unit_id: data.organization_unit_id }));
+    setIsOrgUnitModalOpen(false);
+    setToast({ tone: "success", message: "Organization unit created." });
+    setSaving(false);
+  };
+
   const roleOptions = roles.map((role) => ({ id: role.role_id, label: role.role_name, description: role.description }));
+  const orgUnitOptions = orgUnits.map((orgUnit) => ({
+    id: orgUnit.organization_unit_id,
+    label: orgUnit.organization_unit_name,
+    description: orgUnit.organization_unit_code,
+  }));
+  const canCreateOrgUnit = can("organization-units:Write", "arn:pbac-template:organization-units:list");
   const activeUsers = users.filter((user) => user.status === "active").length;
   const riskUsers = users.filter((user) => (user.direct_policy_names || []).length > 0 || user.status === "locked").length;
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
@@ -572,18 +624,50 @@ export function IdentityDirectoryTab() {
                 <label className="space-y-1.5 text-sm font-semibold text-stone-700">Username<Input value={userForm.username} onChange={(event) => setUserForm({ ...userForm, username: event.target.value })} required /></label>
                 <label className="space-y-1.5 text-sm font-semibold text-stone-700">Email<Input type="email" value={userForm.email} onChange={(event) => setUserForm({ ...userForm, email: event.target.value })} required /></label>
                 <label className="space-y-1.5 text-sm font-semibold text-stone-700">Display Name<Input value={userForm.display_name} onChange={(event) => setUserForm({ ...userForm, display_name: event.target.value })} required /></label>
-                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Job Title<Input value={userForm.job_title} onChange={(event) => setUserForm({ ...userForm, job_title: event.target.value })} /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Job Title
+                  <CreatableSelect
+                    value={userForm.job_title}
+                    onChange={(value) => setUserForm({ ...userForm, job_title: value })}
+                    options={JOB_TITLE_OPTIONS}
+                    placeholder="Select or add job title"
+                    canCreate
+                    createHint="Use custom job title"
+                    onCreate={createGenericOption}
+                  />
+                </label>
                 <label className="space-y-1.5 text-sm font-semibold text-stone-700">Given Name<Input value={userForm.given_name} onChange={(event) => setUserForm({ ...userForm, given_name: event.target.value })} required /></label>
                 <label className="space-y-1.5 text-sm font-semibold text-stone-700">Family Name<Input value={userForm.family_name} onChange={(event) => setUserForm({ ...userForm, family_name: event.target.value })} required /></label>
-                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Phone<Input value={userForm.phone_number} onChange={(event) => setUserForm({ ...userForm, phone_number: event.target.value })} /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Phone<PhoneNumberInput value={userForm.phone_number} locale={userForm.locale} onChange={(value) => setUserForm({ ...userForm, phone_number: value })} /></label>
                 <label className="space-y-1.5 text-sm font-semibold text-stone-700">Organization Unit
-                  <select className="h-10 rounded-md border border-stone-200 px-3 text-sm" value={userForm.organization_unit_id} onChange={(event) => setUserForm({ ...userForm, organization_unit_id: event.target.value })}>
-                    <option value="">None</option>
-                    {orgUnits.map((orgUnit) => <option key={orgUnit.organization_unit_id} value={orgUnit.organization_unit_id}>{orgUnit.organization_unit_name}</option>)}
-                  </select>
+                  <CreatableSelect
+                    value={userForm.organization_unit_id}
+                    onChange={(value) => setUserForm({ ...userForm, organization_unit_id: value })}
+                    options={[{ id: "", label: "None", description: "No organization unit assigned" }, ...orgUnitOptions]}
+                    placeholder="Select organization unit"
+                    searchPlaceholder="Search org units or type a new one..."
+                    canCreate={canCreateOrgUnit}
+                    createHint={canCreateOrgUnit ? "Create organization unit" : "Requires organization-units:Write"}
+                    onCreate={openOrganizationUnitForm}
+                  />
                 </label>
-                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Locale<Input value={userForm.locale} onChange={(event) => setUserForm({ ...userForm, locale: event.target.value })} /></label>
-                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Timezone<Input value={userForm.timezone} onChange={(event) => setUserForm({ ...userForm, timezone: event.target.value })} /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Locale
+                  <CreatableSelect
+                    value={userForm.locale}
+                    onChange={(value) => setUserForm({ ...userForm, locale: value })}
+                    options={LOCALE_OPTIONS}
+                    placeholder="Select locale"
+                    searchPlaceholder="Search locale..."
+                  />
+                </label>
+                <label className="space-y-1.5 text-sm font-semibold text-stone-700">Timezone
+                  <CreatableSelect
+                    value={userForm.timezone}
+                    onChange={(value) => setUserForm({ ...userForm, timezone: value })}
+                    options={TIMEZONE_OPTIONS}
+                    placeholder="Select timezone"
+                    searchPlaceholder="Search timezone..."
+                  />
+                </label>
                 <label className="space-y-1.5 text-sm font-semibold text-stone-700">Status
                   <select className="h-10 rounded-md border border-stone-200 px-3 text-sm" value={userForm.status} onChange={(event) => setUserForm({ ...userForm, status: event.target.value })}>
                     <option value="active">Active</option>
@@ -610,6 +694,41 @@ export function IdentityDirectoryTab() {
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {isOrgUnitModalOpen && (
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+          <form onSubmit={submitOrganizationUnit} className="w-full max-w-md rounded-[1.75rem] border border-stone-200 bg-white p-6 shadow-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-amber-700">Master Data</p>
+            <h3 className="mt-2 text-xl font-black text-stone-950">Create Organization Unit</h3>
+            <p className="mt-2 text-sm leading-6 text-stone-500">
+              Organization units are used by row-scope permissions. Confirm the name and code before adding it to the directory.
+            </p>
+            <div className="mt-5 space-y-4">
+              <label className="space-y-1.5 text-sm font-semibold text-stone-700">Name
+                <Input
+                  value={orgUnitForm.organization_unit_name}
+                  onChange={(event) => setOrgUnitForm({ ...orgUnitForm, organization_unit_name: event.target.value })}
+                  required
+                />
+              </label>
+              <label className="space-y-1.5 text-sm font-semibold text-stone-700">Code
+                <Input
+                  value={orgUnitForm.organization_unit_code}
+                  onChange={(event) => setOrgUnitForm({ ...orgUnitForm, organization_unit_code: event.target.value })}
+                  placeholder="security-ops"
+                />
+              </label>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setIsOrgUnitModalOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={saving} className="bg-stone-950 text-white hover:bg-stone-800">
+                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Create and select
+              </Button>
+            </div>
+          </form>
         </div>
       )}
 

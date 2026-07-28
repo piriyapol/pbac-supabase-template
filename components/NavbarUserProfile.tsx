@@ -4,7 +4,10 @@ import { useState } from "react";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { CreatableSelect } from "@/components/ui/creatable-select";
 import { Input } from "@/components/ui/input";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
+import { JOB_TITLE_OPTIONS, LOCALE_OPTIONS, TIMEZONE_OPTIONS, type SelectOption } from "@/lib/iam/dropdownOptions";
 import { Loader2 } from "lucide-react";
 
 type UserData = {
@@ -20,6 +23,10 @@ type UserData = {
   status: string;
   role: string;
 };
+
+function createGenericOption(label: string): SelectOption {
+  return { id: label, label };
+}
 
 export function NavbarUserProfile({ user }: { user: UserData | null }) {
   const router = useRouter();
@@ -187,35 +194,41 @@ export function NavbarUserProfile({ user }: { user: UserData | null }) {
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-gray-700">Phone</label>
-                <Input 
-                  value={formData.phone_number} 
-                  onChange={(e) => setFormData({...formData, phone_number: e.target.value})}
-                />
+                <PhoneNumberInput value={formData.phone_number} locale={formData.locale} onChange={(value) => setFormData({...formData, phone_number: value})} />
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-gray-700">Job Title</label>
-                <Input 
-                  value={formData.job_title} 
-                  onChange={(e) => setFormData({...formData, job_title: e.target.value})}
+                <CreatableSelect
+                  value={formData.job_title}
+                  onChange={(value) => setFormData({...formData, job_title: value})}
+                  options={JOB_TITLE_OPTIONS}
+                  placeholder="Select or add job title"
+                  canCreate
+                  createHint="Use custom job title"
+                  onCreate={createGenericOption}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-gray-700">Locale</label>
-                  <Input 
-                    value={formData.locale} 
-                    onChange={(e) => setFormData({...formData, locale: e.target.value})}
-                    required
+                  <CreatableSelect
+                    value={formData.locale}
+                    onChange={(value) => setFormData({...formData, locale: value})}
+                    options={LOCALE_OPTIONS}
+                    placeholder="Select locale"
+                    searchPlaceholder="Search locale..."
                   />
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-gray-700">Timezone</label>
-                  <Input 
-                    value={formData.timezone} 
-                    onChange={(e) => setFormData({...formData, timezone: e.target.value})}
-                    required
+                  <CreatableSelect
+                    value={formData.timezone}
+                    onChange={(value) => setFormData({...formData, timezone: value})}
+                    options={TIMEZONE_OPTIONS}
+                    placeholder="Select timezone"
+                    searchPlaceholder="Search timezone..."
                   />
                 </div>
               </div>
