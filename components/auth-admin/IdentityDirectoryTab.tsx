@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminToast, type AdminToastState, ConfirmActionDialog } from "@/components/ui/admin-feedback";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { ChevronDown, Copy, KeyRound, Loader2, Plus, Search, Shield, Trash2, UserCog, UserPlus } from "lucide-react";
 
@@ -143,6 +144,9 @@ export function IdentityDirectoryTab() {
   const [editingUser, setEditingUser] = useState<any>(null);
   const [userForm, setUserForm] = useState<UserForm>(blankUserForm);
   const [generatedPassword, setGeneratedPassword] = useState("");
+  const [toast, setToast] = useState<AdminToastState>(null);
+  const [userPendingDeactivate, setUserPendingDeactivate] = useState<any>(null);
+  const [userPendingPasswordReset, setUserPendingPasswordReset] = useState<any>(null);
 
   const [isRolesModalOpen, setIsRolesModalOpen] = useState(false);
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
@@ -234,7 +238,7 @@ export function IdentityDirectoryTab() {
     const data = await res.json();
 
     if (!res.ok) {
-      alert(data.error || "Failed to save user");
+      setToast({ tone: "error", message: data.error || "Failed to save user" });
       setSaving(false);
       return;
     }
@@ -243,6 +247,7 @@ export function IdentityDirectoryTab() {
       setGeneratedPassword(data.temporary_password);
     } else {
       setIsUserModalOpen(false);
+      setToast({ tone: "success", message: "Identity saved." });
     }
 
     await fetchData();
@@ -259,36 +264,40 @@ export function IdentityDirectoryTab() {
 
     if (!res.ok) {
       const data = await res.json();
-      alert(data.error || "Failed to update status");
+      setToast({ tone: "error", message: data.error || "Failed to update status" });
       return;
     }
 
+    setToast({ tone: "success", message: "User status updated." });
     await fetchData();
   };
 
-  const deactivateUser = async (user: any) => {
-    if (!confirm(`Deactivate ${user.display_name}? They will no longer be able to sign in.`)) return;
-    const res = await fetch(`/api/users/${user.user_id}`, { method: "DELETE" });
+  const deactivateUser = async () => {
+    if (!userPendingDeactivate) return;
+    const res = await fetch(`/api/users/${userPendingDeactivate.user_id}`, { method: "DELETE" });
     if (!res.ok) {
       const data = await res.json();
-      alert(data.error || "Failed to deactivate user");
+      setToast({ tone: "error", message: data.error || "Failed to deactivate user" });
       return;
     }
+    setToast({ tone: "success", message: "User deactivated." });
+    setUserPendingDeactivate(null);
     await fetchData();
   };
 
-  const resetPassword = async (user: any) => {
-    if (!confirm(`Generate a temporary password for ${user.display_name}?`)) return;
-    setManagingForUser(user);
+  const resetPassword = async () => {
+    if (!userPendingPasswordReset) return;
+    setManagingForUser(userPendingPasswordReset);
     setSaving(true);
-    const res = await fetch(`/api/users/${user.user_id}/reset-password`, { method: "POST" });
+    const res = await fetch(`/api/users/${userPendingPasswordReset.user_id}/reset-password`, { method: "POST" });
     const data = await res.json();
     if (!res.ok) {
-      alert(data.error || "Failed to reset password");
+      setToast({ tone: "error", message: data.error || "Failed to reset password" });
       setSaving(false);
       return;
     }
     setGeneratedPassword(data.temporary_password);
+    setUserPendingPasswordReset(null);
     setSaving(false);
   };
 
@@ -317,9 +326,10 @@ export function IdentityDirectoryTab() {
 
     if (res.ok) {
       setIsRolesModalOpen(false);
+      setToast({ tone: "success", message: "Role membership saved." });
       await fetchData();
     } else {
-      alert("Failed to sync roles");
+      setToast({ tone: "error", message: "Failed to sync roles" });
     }
     setSaving(false);
   };
@@ -346,9 +356,10 @@ export function IdentityDirectoryTab() {
 
     if (res.ok) {
       setIsPolicyModalOpen(false);
+      setToast({ tone: "success", message: "Direct entitlements saved." });
       await fetchData();
     } else {
-      alert("Failed to sync direct policies");
+      setToast({ tone: "error", message: "Failed to sync direct policies" });
     }
     setSaving(false);
   };
@@ -365,6 +376,7 @@ export function IdentityDirectoryTab() {
 
   return (
     <div className="space-y-6">
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
       <section className="relative overflow-hidden rounded-[1.75rem] bg-[#17140F] p-6 text-white">
         <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-amber-400/20 blur-3xl" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -494,7 +506,7 @@ export function IdentityDirectoryTab() {
                   <div className="flex flex-wrap justify-end gap-2">
                     <PermissionGate action="users:Write" resource="arn:pbac-template:users:list" mode="hide">
                       <Button variant="outline" size="sm" onClick={() => openEditUser(user)}>Edit</Button>
-                      <Button variant="outline" size="sm" onClick={() => resetPassword(user)}><KeyRound className="mr-1 h-4 w-4" /> Reset</Button>
+                      <Button variant="outline" size="sm" onClick={() => setUserPendingPasswordReset(user)}><KeyRound className="mr-1 h-4 w-4" /> Reset</Button>
                       <select className="rounded-md border border-stone-200 px-2 text-xs" value={user.status} onChange={(event) => updateUserStatus(user, event.target.value)}>
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
@@ -507,7 +519,7 @@ export function IdentityDirectoryTab() {
                       <Button variant="outline" size="sm" onClick={() => handleManagePolicies(user)}><Shield className="mr-1 h-4 w-4" /> Direct Entitlements</Button>
                     </PermissionGate>
                     <PermissionGate action="users:Delete" resource="arn:pbac-template:users:list" mode="hide">
-                      <Button variant="ghost" size="sm" className="text-red-700 hover:bg-red-50" onClick={() => deactivateUser(user)}>
+                      <Button variant="ghost" size="sm" className="text-red-700 hover:bg-red-50" onClick={() => setUserPendingDeactivate(user)}>
                         <Trash2 className="mr-1 h-4 w-4" /> Deactivate
                       </Button>
                     </PermissionGate>
@@ -662,6 +674,23 @@ export function IdentityDirectoryTab() {
           </div>
         </div>
       )}
+      <ConfirmActionDialog
+        open={Boolean(userPendingDeactivate)}
+        title="Deactivate user?"
+        description={`Deactivate ${userPendingDeactivate?.display_name || "this user"}? They will no longer be able to sign in.`}
+        confirmLabel="Deactivate user"
+        onCancel={() => setUserPendingDeactivate(null)}
+        onConfirm={deactivateUser}
+      />
+      <ConfirmActionDialog
+        open={Boolean(userPendingPasswordReset)}
+        title="Generate temporary password?"
+        description={`Generate a temporary password for ${userPendingPasswordReset?.display_name || "this user"}? Share it through a secure channel and ask the user to change it after signing in.`}
+        confirmLabel="Generate password"
+        tone="warning"
+        onCancel={() => setUserPendingPasswordReset(null)}
+        onConfirm={resetPassword}
+      />
     </div>
   );
 }

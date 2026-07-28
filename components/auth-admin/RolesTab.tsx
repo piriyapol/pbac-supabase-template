@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminToast, type AdminToastState, ConfirmActionDialog } from "@/components/ui/admin-feedback";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Loader2, Plus, Edit, Trash2, Shield } from "lucide-react";
 
@@ -17,6 +18,8 @@ export function RolesTab() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<AdminToastState>(null);
+  const [rolePendingDelete, setRolePendingDelete] = useState<any>(null);
   
   const [editingRole, setEditingRole] = useState<any>(null);
   const [formData, setFormData] = useState({ role_name: "", description: "" });
@@ -82,20 +85,28 @@ export function RolesTab() {
 
     if (res.ok) {
       setIsModalOpen(false);
-      fetchData();
+      setToast({ tone: "success", message: "Role saved." });
+      await fetchData();
     } else {
       const error = await res.json();
-      alert(error.error || "Failed to save role");
+      setToast({ tone: "error", message: error.error || "Failed to save role" });
     }
     setSaving(false);
   };
 
-  const handleDeleteRole = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this role?")) return;
-    const res = await fetch(`/api/roles/${id}`, {
+  const handleDeleteRole = async () => {
+    if (!rolePendingDelete) return;
+    const res = await fetch(`/api/roles/${rolePendingDelete.role_id}`, {
       method: "DELETE",
     });
-    if (res.ok) fetchData();
+    if (res.ok) {
+      setToast({ tone: "success", message: "Role deleted." });
+      setRolePendingDelete(null);
+      fetchData();
+    } else {
+      const error = await res.json();
+      setToast({ tone: "error", message: error.error || "Failed to delete role" });
+    }
   };
 
   // --- Manage Role Policies ---
@@ -129,9 +140,11 @@ export function RolesTab() {
 
     if (res.ok) {
       setIsPolicyModalOpen(false);
+      setToast({ tone: "success", message: "Policy attachments saved." });
+      await fetchData();
     } else {
       const error = await res.json();
-      alert(error.error || "Failed to sync policies");
+      setToast({ tone: "error", message: error.error || "Failed to sync policies" });
     }
     setSaving(false);
   };
@@ -143,6 +156,7 @@ export function RolesTab() {
 
   return (
     <div className="space-y-5">
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
       <div className="flex flex-col gap-4 rounded-[1.5rem] border border-stone-200 bg-[#FBFAF6] p-5 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-xl font-black text-stone-950">Role Catalog</h2>
@@ -217,7 +231,7 @@ export function RolesTab() {
                     <Button variant="ghost" size="sm" onClick={() => handleOpenModal(r)}>
                       <Edit size={14} className="mr-1" /> Edit
                     </Button>
-                    <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => handleDeleteRole(r.role_id)}>
+                    <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => setRolePendingDelete(r)}>
                       <Trash2 size={14} className="mr-1" /> Delete
                     </Button>
                   </PermissionGate>
@@ -267,6 +281,15 @@ export function RolesTab() {
           </div>
         </div>
       )}
+
+      <ConfirmActionDialog
+        open={Boolean(rolePendingDelete)}
+        title="Delete role?"
+        description={`Delete ${rolePendingDelete?.role_name || "this role"}? Users assigned through this role may lose access immediately.`}
+        confirmLabel="Delete role"
+        onCancel={() => setRolePendingDelete(null)}
+        onConfirm={handleDeleteRole}
+      />
 
       {/* Role Policies Manage Modal */}
       {isPolicyModalOpen && managingPoliciesForRole && (

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { AdminToast, type AdminToastState, ConfirmActionDialog } from "@/components/ui/admin-feedback";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { Loader2, Plus, Edit, Trash2, X, ChevronDown, Check, PlusCircle } from "lucide-react";
 import { AVAILABLE_ACTIONS, AVAILABLE_RESOURCES, AVAILABLE_MODULES, AVAILABLE_CONDITION_KEYS, CONDITION_TEMPLATES } from "@/lib/auth/permissions";
@@ -131,6 +132,8 @@ export function PoliciesTab() {
   const [pageSize, setPageSize] = useState(10);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<AdminToastState>(null);
+  const [policyPendingDelete, setPolicyPendingDelete] = useState<any>(null);
   
   const [editingPolicy, setEditingPolicy] = useState<any>(null);
   
@@ -319,10 +322,10 @@ export function PoliciesTab() {
         if (success) {
           setIsJsonMode(false);
         } else {
-          alert("The JSON does not have a valid 'Statement' array structure required for the visual builder.");
+          setToast({ tone: "error", message: "The JSON does not have a valid Statement array for the visual builder." });
         }
       } catch {
-        alert("Invalid JSON. Please fix it before switching to the visual editor.");
+        setToast({ tone: "error", message: "Invalid JSON. Please fix it before switching to the visual editor." });
       }
     }
   };
@@ -354,24 +357,32 @@ export function PoliciesTab() {
 
       if (res.ok) {
         setIsModalOpen(false);
+        setToast({ tone: "success", message: "Policy saved." });
         fetchPolicies();
       } else {
         const error = await res.json();
-        alert(error.error || "Failed to save policy");
+        setToast({ tone: "error", message: error.error || "Failed to save policy" });
       }
     } catch {
-      alert("Invalid JSON document");
+      setToast({ tone: "error", message: "Invalid JSON document" });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this policy?")) return;
-    const res = await fetch(`/api/policies/${id}`, {
+  const handleDelete = async () => {
+    if (!policyPendingDelete) return;
+    const res = await fetch(`/api/policies/${policyPendingDelete.policy_id}`, {
       method: "DELETE",
     });
-    if (res.ok) fetchPolicies();
+    if (res.ok) {
+      setToast({ tone: "success", message: "Policy deleted." });
+      setPolicyPendingDelete(null);
+      fetchPolicies();
+    } else {
+      const error = await res.json();
+      setToast({ tone: "error", message: error.error || "Failed to delete policy" });
+    }
   };
 
   // Visual Builder Actions
@@ -490,6 +501,7 @@ export function PoliciesTab() {
 
   return (
     <div className="space-y-5">
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
       <div className="flex flex-col gap-4 rounded-[1.5rem] border border-stone-200 bg-[#FBFAF6] p-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h2 className="text-xl font-black text-stone-950">Policy Library</h2>
@@ -562,7 +574,7 @@ export function PoliciesTab() {
                     <Button variant="ghost" size="sm" onClick={() => handleOpenModal(p)}>
                       <Edit size={14} className="mr-1" /> Edit
                     </Button>
-                    <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleDelete(p.policy_id)}>
+                    <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setPolicyPendingDelete(p)}>
                       <Trash2 size={14} className="mr-1" /> Delete
                     </Button>
                   </PermissionGate>
@@ -979,6 +991,14 @@ export function PoliciesTab() {
           </div>
         </div>
       )}
+      <ConfirmActionDialog
+        open={Boolean(policyPendingDelete)}
+        title="Delete policy?"
+        description={`Delete ${policyPendingDelete?.policy_name || "this policy"}? Roles or users depending on this policy may lose access immediately.`}
+        confirmLabel="Delete policy"
+        onCancel={() => setPolicyPendingDelete(null)}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

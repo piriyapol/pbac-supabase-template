@@ -79,3 +79,4 @@ Every time when we implement new functions or update the existing functions, ple
 - Keep denied function messages plain-language for non-technical admins, use a red alert tone, and always include the exact required action/resource needed for support and debugging.
 - Keep direct Supabase table access closed to `anon` and `authenticated` unless the consuming app intentionally designs RLS-backed browser queries.
 - Audit every IAM mutation: policy changes, role changes, role-policy attachments, user-role assignments, direct user entitlements, credential resets, and session revocations.
+- Do not use browser `alert()` or `confirm()` in admin flows. Use reusable in-app toast and confirmation dialog components so warnings, errors, and destructive actions stay consistent.
