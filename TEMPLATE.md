@@ -9,6 +9,7 @@ Every time when we implement new functions or update the existing functions, ple
 ## Core template scope
 
 - Authentication and session handling
+- Generic IAM user profiles, organization units, groups, identity providers, and optional session records
 - PBAC policy evaluation
 - Role and policy administration
 - User-role and user-policy assignment
@@ -49,5 +50,6 @@ Every time when we implement new functions or update the existing functions, ple
 
 - Do not introduce domain-specific sample data into the base template.
 - Prefer reusable names like `platform_admin`, `access_manager`, `auditor`, and `member`.
+- Keep identity data generic. Prefer IAM terms such as `user`, `principal`, `organization_unit`, `group`, and `identity_provider`.
 - Keep permission resources namespaced consistently, for example `arn:pbac-template:users:list`.
 - If a feature does not belong to auth, PBAC, audit, or shared app shell behavior, add it in the consumer project instead of the template baseline.

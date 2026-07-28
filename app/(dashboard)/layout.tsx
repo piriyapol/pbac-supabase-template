@@ -28,10 +28,10 @@ export default async function DashboardLayout({
     
     const supabase = await getSupabaseServerClient();
     
-    // Fetch user data
+    // Fetch IAM profile data
     const { data: user } = await supabase
       .from('users')
-      .select('user_id, first_name, last_name, email, phone')
+      .select('user_id, display_name, given_name, family_name, email, phone_number, job_title, timezone, locale, status')
       .eq('user_id', payload.sub)
       .single();
       
@@ -47,10 +47,15 @@ export default async function DashboardLayout({
 
       userData = {
         id: user.user_id,
-        first_name: user.first_name,
-        last_name: user.last_name,
+        display_name: user.display_name,
+        given_name: user.given_name,
+        family_name: user.family_name,
         email: user.email,
-        phone: user.phone || "",
+        phone_number: user.phone_number || "",
+        job_title: user.job_title || "",
+        timezone: user.timezone,
+        locale: user.locale,
+        status: user.status,
         role: role
       };
     } else {

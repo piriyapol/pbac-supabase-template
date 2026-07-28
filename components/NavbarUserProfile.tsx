@@ -8,10 +8,15 @@ import { Loader2 } from "lucide-react";
 
 type UserData = {
   id: string;
-  first_name: string;
-  last_name: string;
+  display_name: string;
+  given_name: string;
+  family_name: string;
   email: string;
-  phone: string;
+  phone_number: string;
+  job_title: string;
+  timezone: string;
+  locale: string;
+  status: string;
   role: string;
 };
 
@@ -23,9 +28,13 @@ export function NavbarUserProfile({ user }: { user: UserData | null }) {
   const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
-    first_name: user?.first_name || "",
-    last_name: user?.last_name || "",
-    phone: user?.phone || "",
+    display_name: user?.display_name || "",
+    given_name: user?.given_name || "",
+    family_name: user?.family_name || "",
+    phone_number: user?.phone_number || "",
+    job_title: user?.job_title || "",
+    timezone: user?.timezone || "UTC",
+    locale: user?.locale || "en",
   });
 
   if (!user) {
@@ -39,7 +48,12 @@ export function NavbarUserProfile({ user }: { user: UserData | null }) {
     );
   }
 
-  const initials = `${user.first_name?.[0] || ""}${user.last_name?.[0] || ""}`.toUpperCase();
+  const initials = user.display_name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +95,7 @@ export function NavbarUserProfile({ user }: { user: UserData | null }) {
           {initials || "U"}
         </div>
         <div className="text-sm">
-          <p className="font-semibold text-gray-700 leading-none">{user.first_name} {user.last_name}</p>
+          <p className="font-semibold text-gray-700 leading-none">{user.display_name}</p>
           <p className="text-xs text-gray-500 mt-1">{user.role}</p>
         </div>
       </div>
@@ -119,20 +133,29 @@ export function NavbarUserProfile({ user }: { user: UserData | null }) {
                 </div>
               )}
               
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-700">Display Name</label>
+                <Input 
+                  value={formData.display_name} 
+                  onChange={(e) => setFormData({...formData, display_name: e.target.value})}
+                  required
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">First Name</label>
+                  <label className="text-sm font-medium text-gray-700">Given Name</label>
                   <Input 
-                    value={formData.first_name} 
-                    onChange={(e) => setFormData({...formData, first_name: e.target.value})}
+                    value={formData.given_name} 
+                    onChange={(e) => setFormData({...formData, given_name: e.target.value})}
                     required
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">Last Name</label>
+                  <label className="text-sm font-medium text-gray-700">Family Name</label>
                   <Input 
-                    value={formData.last_name} 
-                    onChange={(e) => setFormData({...formData, last_name: e.target.value})}
+                    value={formData.family_name} 
+                    onChange={(e) => setFormData({...formData, family_name: e.target.value})}
                     required
                   />
                 </div>
@@ -146,9 +169,36 @@ export function NavbarUserProfile({ user }: { user: UserData | null }) {
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-gray-700">Phone</label>
                 <Input 
-                  value={formData.phone} 
-                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                  value={formData.phone_number} 
+                  onChange={(e) => setFormData({...formData, phone_number: e.target.value})}
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-700">Job Title</label>
+                <Input 
+                  value={formData.job_title} 
+                  onChange={(e) => setFormData({...formData, job_title: e.target.value})}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-gray-700">Locale</label>
+                  <Input 
+                    value={formData.locale} 
+                    onChange={(e) => setFormData({...formData, locale: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-gray-700">Timezone</label>
+                  <Input 
+                    value={formData.timezone} 
+                    onChange={(e) => setFormData({...formData, timezone: e.target.value})}
+                    required
+                  />
+                </div>
               </div>
 
               <div className="pt-4 flex justify-end space-x-3">
@@ -158,9 +208,13 @@ export function NavbarUserProfile({ user }: { user: UserData | null }) {
                   onClick={() => {
                     setIsModalOpen(false);
                     setFormData({
-                      first_name: user.first_name,
-                      last_name: user.last_name,
-                      phone: user.phone || ""
+                      display_name: user.display_name,
+                      given_name: user.given_name,
+                      family_name: user.family_name,
+                      phone_number: user.phone_number || "",
+                      job_title: user.job_title || "",
+                      timezone: user.timezone,
+                      locale: user.locale,
                     });
                     setError("");
                   }}

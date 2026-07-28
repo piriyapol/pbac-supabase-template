@@ -17,11 +17,19 @@ export async function POST(request: Request) {
     // Query user by email
     const { data: user, error } = await supabase
       .from('users')
-      .select('user_id, email, password_hash, is_active')
+      .select('user_id, email, password_hash, status, locked_until, failed_login_attempts')
       .eq('email', email)
       .single();
 
-    if (error || !user) {
+    if (error && error.code !== 'PGRST116') {
+      console.error('Login database error:', error.message);
+      return NextResponse.json(
+        { error: 'Authentication service is not configured correctly' },
+        { status: 500 }
+      );
+    }
+
+    if (!user) {
       await logAuditEvent({
         actorEmail: email,
         ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip'),
@@ -35,8 +43,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
 
-    if (!user.is_active) {
-      return NextResponse.json({ error: 'Account is inactive' }, { status: 403 });
+    if (user.status !== 'active') {
+      return NextResponse.json({ error: `Account is ${user.status}` }, { status: 403 });
+    }
+
+    if (user.locked_until && new Date(user.locked_until) > new Date()) {
+      return NextResponse.json({ error: 'Account is temporarily locked' }, { status: 403 });
     }
 
     if (!user.password_hash) {
@@ -46,6 +58,11 @@ export async function POST(request: Request) {
     // Verify password using Argon2
     const isValid = await verifyPassword(user.password_hash, password);
     if (!isValid) {
+      await supabase
+        .from('users')
+        .update({ failed_login_attempts: (user.failed_login_attempts || 0) + 1 })
+        .eq('user_id', user.user_id);
+
       await logAuditEvent({
         actorId: user.user_id,
         actorEmail: email,
@@ -62,6 +79,14 @@ export async function POST(request: Request) {
 
     // Generate JWT
     const token = await signToken({ sub: user.user_id, email: user.email });
+
+    await supabase
+      .from('users')
+      .update({
+        failed_login_attempts: 0,
+        last_login_at: new Date().toISOString(),
+      })
+      .eq('user_id', user.user_id);
 
     await logAuditEvent({
       actorId: user.user_id,

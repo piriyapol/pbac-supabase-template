@@ -226,7 +226,8 @@ export function UsersAuthTab() {
         <table className="w-full text-sm text-left">
           <thead className="bg-gray-50 border-b border-gray-200 text-gray-700">
             <tr>
-              <th className="px-6 py-3 font-medium">User Name</th>
+              <th className="px-6 py-3 font-medium">Display Name</th>
+              <th className="px-6 py-3 font-medium">Username</th>
               <th className="px-6 py-3 font-medium">Email</th>
               <th className="px-6 py-3 font-medium">Status</th>
               <th className="px-6 py-3 font-medium text-right">Access Management</th>
@@ -235,12 +236,13 @@ export function UsersAuthTab() {
           <tbody className="divide-y divide-gray-200">
             {users.map(u => (
               <tr key={u.user_id} className="hover:bg-gray-50/50">
-                <td className="px-6 py-4 font-medium text-gray-900">{u.first_name} {u.last_name}</td>
+                <td className="px-6 py-4 font-medium text-gray-900">{u.display_name}</td>
+                <td className="px-6 py-4 text-gray-500">{u.username}</td>
                 <td className="px-6 py-4 text-gray-500">{u.email}</td>
                 <td className="px-6 py-4">
-                  {u.is_active ? 
+                  {u.status === 'active' ? 
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Active</span> : 
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">Inactive</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">{u.status}</span>
                   }
                 </td>
                 <td className="px-6 py-4 text-right space-x-2">
@@ -329,7 +331,7 @@ export function UsersAuthTab() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg flex flex-col max-h-[80vh]">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-              <h3 className="text-lg font-bold text-gray-900">Policy Overrides: {managingForUser.first_name}</h3>
+              <h3 className="text-lg font-bold text-gray-900">Policy Overrides: {managingForUser.display_name}</h3>
               <button onClick={() => setIsPolicyModalOpen(false)} className="text-gray-400 hover:text-gray-600">✕</button>
             </div>
             <div className="p-6 overflow-y-auto flex-1 space-y-2">

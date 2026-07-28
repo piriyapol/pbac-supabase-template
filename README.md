@@ -17,7 +17,7 @@ Reusable Next.js application template for teams that want a strong starting poin
 
 ## What was removed
 
-- Project-specific modules such as protocols, animals, facility, finance, reports, and researcher workflows
+- Project-specific modules, workflows, demo data, and domain vocabulary from the original product
 - Domain-specific example permissions and branded copy from the original project
 - Product-specific demo data outside the template core
 
@@ -75,6 +75,25 @@ After running the seed, the template includes these sample users:
 - `member@example.com`
 
 The seed currently uses the same demo password hash for all of them. Replace those credentials before using the template in any shared or production environment.
+
+Demo password: `password123`
+
+## IAM data model
+
+The base schema uses generic identity and access-management tables:
+
+- `users` stores IAM-style profile fields such as `username`, `display_name`, `given_name`, `family_name`, `email_verified`, `phone_number`, `status`, `mfa_enabled`, `last_login_at`, `locked_until`, `locale`, `timezone`, and `metadata`.
+- `organization_units` gives you a neutral structure for departments, tenants, business units, or teams.
+- `groups` and `group_memberships` are included as common IAM primitives, even though the first admin UI focuses on role and policy assignments.
+- `identity_providers` and `user_identities` prepare the template for local password auth, OIDC, SAML, or OAuth account linking.
+- `auth_sessions` is available for applications that want server-side session tracking or revocation in addition to the current JWT cookie flow.
+
+## Login troubleshooting
+
+- If login returns `Invalid credentials`, confirm the seed ran against the same Supabase project in `NEXT_PUBLIC_SUPABASE_URL`.
+- If the server logs `Invalid API key`, replace `SUPABASE_SERVICE_ROLE_KEY` with the service role key from the same Supabase project as `NEXT_PUBLIC_SUPABASE_URL`.
+- If audit logging fails but regular reads work, the anon key is probably correct and the service role key is probably wrong.
+- Replace the placeholder `JWT_SECRET` before relying on persistent sessions.
 
 ## When adding features
 

@@ -12,26 +12,93 @@ create table roles (
     created_at timestamptz not null default now()
 );
 
-create table affiliations (
-    affiliation_id uuid primary key default gen_random_uuid(),
-    affiliation_name varchar(250) not null unique,
-    created_at timestamptz not null default now()
+create table organization_units (
+    organization_unit_id uuid primary key default gen_random_uuid(),
+    organization_unit_code varchar(50) unique,
+    organization_unit_name varchar(250) not null unique,
+    parent_organization_unit_id uuid references organization_units(organization_unit_id) on delete set null,
+    metadata jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
 );
 
 create table users (
     user_id uuid primary key default gen_random_uuid(),
-    user_code varchar(20) not null unique,
-    animal_user_id varchar(50),
-    prefix_name varchar(50),
-    first_name varchar(100) not null,
-    last_name varchar(100) not null,
-    email varchar(150) not null unique,
-    phone varchar(50) not null,
-    affiliation_id uuid references affiliations(affiliation_id) on delete set null,
-    is_active boolean not null default false,
+    user_code varchar(50) not null unique,
+    username varchar(100) not null unique,
+    display_name varchar(200) not null,
+    given_name varchar(100) not null,
+    family_name varchar(100) not null,
+    email varchar(254) not null unique,
+    email_verified boolean not null default false,
+    phone_number varchar(50),
+    phone_verified boolean not null default false,
+    job_title varchar(150),
+    organization_unit_id uuid references organization_units(organization_unit_id) on delete set null,
+    status varchar(30) not null default 'pending' check (status in ('active', 'inactive', 'pending', 'suspended', 'locked')),
+    mfa_enabled boolean not null default false,
+    failed_login_attempts integer not null default 0,
+    last_login_at timestamptz,
+    locked_until timestamptz,
     password_hash varchar(255),
+    avatar_url text,
+    locale varchar(35) not null default 'en',
+    timezone varchar(100) not null default 'UTC',
+    metadata jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    deactivated_at timestamptz
+);
+
+create table groups (
+    group_id uuid primary key default gen_random_uuid(),
+    group_name varchar(100) not null unique,
+    description text,
+    metadata jsonb not null default '{}'::jsonb,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
+);
+
+create table group_memberships (
+    group_membership_id uuid primary key default gen_random_uuid(),
+    group_id uuid not null references groups(group_id) on delete cascade,
+    user_id uuid not null references users(user_id) on delete cascade,
+    created_at timestamptz not null default now(),
+    unique(group_id, user_id)
+);
+
+create table identity_providers (
+    identity_provider_id uuid primary key default gen_random_uuid(),
+    provider_key varchar(100) not null unique,
+    provider_name varchar(150) not null,
+    provider_type varchar(50) not null default 'password' check (provider_type in ('password', 'oidc', 'saml', 'oauth')),
+    is_enabled boolean not null default true,
+    metadata jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+);
+
+create table user_identities (
+    user_identity_id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references users(user_id) on delete cascade,
+    identity_provider_id uuid not null references identity_providers(identity_provider_id) on delete cascade,
+    provider_subject varchar(255) not null,
+    email varchar(254),
+    metadata jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now(),
+    last_sign_in_at timestamptz,
+    unique(identity_provider_id, provider_subject)
+);
+
+create table auth_sessions (
+    auth_session_id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references users(user_id) on delete cascade,
+    session_token_hash varchar(255) not null unique,
+    ip_address varchar(100),
+    user_agent text,
+    created_at timestamptz not null default now(),
+    expires_at timestamptz not null,
+    revoked_at timestamptz
 );
 
 create table user_roles (
@@ -88,6 +155,14 @@ create index idx_audit_logs_timestamp on audit_logs(timestamp desc);
 create index idx_audit_logs_actor on audit_logs(actor_id);
 create index idx_audit_logs_action on audit_logs(action);
 create index idx_audit_logs_resource on audit_logs(resource_type, resource_id);
+create index idx_users_email on users(email);
+create index idx_users_username on users(username);
+create index idx_users_status on users(status);
+create index idx_users_organization_unit on users(organization_unit_id);
+create index idx_group_memberships_user on group_memberships(user_id);
+create index idx_user_identities_user on user_identities(user_id);
+create index idx_auth_sessions_user on auth_sessions(user_id);
+create index idx_auth_sessions_expires on auth_sessions(expires_at);
 
 grant usage on schema public to anon, authenticated, service_role;
 grant all privileges on all tables in schema public to anon, authenticated, service_role;

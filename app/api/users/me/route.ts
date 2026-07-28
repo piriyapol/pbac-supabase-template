@@ -7,18 +7,27 @@ import { getSupabaseServerClient } from '@/utils/supabase/server';
 const updateProfileHandler = async (request: Request, context: any, payload: any) => {
   try {
     const supabase = await getSupabaseServerClient();
-    const { first_name, last_name, phone } = await request.json();
+    const { display_name, given_name, family_name, phone_number, job_title, timezone, locale } = await request.json();
     const userId = payload.sub;
 
-    if (!first_name || !last_name) {
-      return NextResponse.json({ error: 'First name and last name are required' }, { status: 400 });
+    if (!display_name || !given_name || !family_name) {
+      return NextResponse.json({ error: 'Display name, given name, and family name are required' }, { status: 400 });
     }
 
     const { data, error } = await supabase
       .from('users')
-      .update({ first_name, last_name, phone })
+      .update({
+        display_name,
+        given_name,
+        family_name,
+        phone_number,
+        job_title,
+        timezone,
+        locale,
+        updated_at: new Date().toISOString(),
+      })
       .eq('user_id', userId)
-      .select('user_id, first_name, last_name, email, phone')
+      .select('user_id, display_name, given_name, family_name, email, phone_number, job_title, timezone, locale, status')
       .single();
 
     if (error) {

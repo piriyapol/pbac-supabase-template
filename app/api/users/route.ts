@@ -8,8 +8,8 @@ async function getUsers(request: Request) {
   const supabase = await getSupabaseServerClient();
   const { data, error } = await supabase
     .from('users')
-    .select('user_id, email, first_name, last_name, is_active')
-    .order('first_name', { ascending: true });
+    .select('user_id, username, display_name, email, status, mfa_enabled, last_login_at')
+    .order('display_name', { ascending: true });
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
